@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5ecdf">
+<title>Blink Lab — Wire · Code · Blink</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Matches the Learn Arduino look: cream paper, navy ink, teal accents, tracked condensed caps,
+   isometric outlined board with teal-dot labels, toolbar pill, thumbnail lesson carousel,
+   underlined tabs over a nested card, light code block with a gutter, bottom icon bar. */
+:root{
+  --bg:#f5ecdf;--card:#f8f0e3;--card2:#efe4d2;--line:#d9c9b0;--ink:#26304c;--muted:#6f6657;--soft:#8e8473;
+  --teal:#2aa89a;--teal-ink:#1f7f75;--teal-soft:#d4ebe3;--warn:#b87a1e;--ok:#2aa89a;--grid:rgba(160,135,100,.20);
+  --kw:#2d55b0;--fn:#c2621d;--str:#1f7f75;--num:#2d55b0;--cm:#9a8f7c;
+  --cond:"Barlow Condensed",system-ui,sans-serif;--sans:"Barlow",system-ui,sans-serif;--mono:"DM Mono",ui-monospace,monospace;
+}
+[data-theme="dark"]{
+  --bg:#1a2032;--card:#212a40;--card2:#29334c;--line:#3a4562;--ink:#efe6d6;--muted:#b7ad9b;--soft:#968d7d;
+  --teal:#3cc2b2;--teal-ink:#6fd8ca;--teal-soft:rgba(60,194,178,.16);--warn:#e0a93e;--grid:rgba(180,170,150,.10);
+  --kw:#8fb0ff;--fn:#ffab6b;--str:#7fe0d2;--num:#8fb0ff;--cm:#8a8476;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body{font-size:17px;line-height:1.5;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+code{font-family:var(--mono);font-size:.84em;background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:0 5px}
+a{color:inherit}
+.cap{font-family:var(--cond);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.wrap{max-width:1240px;margin:0 auto;padding:18px 16px 120px}
+/* header */
+header{display:flex;align-items:center;gap:14px}
+.logo{width:76px;height:44px;flex:none}
+.brand{position:relative;padding-left:18px}
+.brand::before,.brand::after{content:"";position:absolute;left:0;width:7px;height:7px;border-radius:50%;background:var(--ink)}
+.brand::before{top:2px}.brand::after{bottom:4px}
+.brand h1{margin:0;font-family:var(--cond);font-weight:700;font-size:30px;letter-spacing:.2em;line-height:1.05}
+.brand p{margin:2px 0 0;font-family:var(--cond);font-weight:600;font-size:16px;letter-spacing:.22em;color:var(--soft)}
+.statrow{display:flex;align-items:center;gap:16px;margin:16px 0}
+.prog{flex:1;max-width:520px;display:flex;align-items:center;gap:16px;padding:12px 18px}
+.prog svg{width:38px;height:38px;flex:none;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}
+.prog .lbl{font-family:var(--cond);font-weight:700;font-size:19px;letter-spacing:.06em;white-space:nowrap}
+@media (max-width:420px){.try-h h3{font-size:22px}.tabs button{font-size:17px}.prog{padding:10px 12px;gap:10px}.prog svg{width:30px;height:30px}}
+.prog .barrow{display:flex;align-items:center;gap:14px}
+.prog .bar{flex:1;height:10px;border-radius:10px;background:#e6dccb;overflow:hidden}
+[data-theme="dark"] .prog .bar{background:var(--card2)}
+.prog .bar i{display:block;height:100%;width:0;background:var(--teal);border-radius:10px;transition:width .4s}
+.prog b{font-family:var(--cond);font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.clock{font-family:var(--mono);font-size:clamp(13px,3.6vw,17px);letter-spacing:.12em;color:var(--muted);line-height:1.45}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px}
+/* layout */
+.main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:920px){.main{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:921px){.left{position:sticky;top:12px}}
+/* viewer */
+.viewer{position:relative;overflow:hidden;background-color:#f8f0e3;
+  background-image:repeating-linear-gradient(30deg,var(--grid) 0 1px,transparent 1px 40px),repeating-linear-gradient(-30deg,var(--grid) 0 1px,transparent 1px 40px)}
+[data-theme="dark"] .viewer{background-color:var(--card)}
+.vhint{position:relative;display:flex;justify-content:space-between;gap:8px;padding:12px 16px 0;font-family:var(--cond);font-weight:600;font-size:14px;letter-spacing:.08em;color:var(--soft);text-transform:uppercase;flex-wrap:wrap}
+.vhint b{color:var(--ink);font-weight:700}
+@media (max-width:640px){.vhint .long{display:none}}
+#scene{position:relative;user-select:none;-webkit-user-select:none}
+#board{display:block;width:100%;aspect-ratio:4/3;touch-action:none;cursor:grab}
+#board.panning{cursor:grabbing}
+@media (max-width:640px){#board{aspect-ratio:1/1.05}}
+#board text{font-family:var(--mono)}
+#board .lab text{font-family:var(--cond);font-weight:700;letter-spacing:.06em}
+#board .lab{cursor:pointer}
+.say{position:relative;margin:0 14px;background:var(--card);border:1.5px solid var(--line);border-left:5px solid var(--teal);border-radius:14px;padding:9px 38px 10px 14px;min-height:64px}
+.say.warn{border-left-color:var(--warn)}.say.idle{border-left-color:var(--line)}
+.say h3{margin:0;font-family:var(--cond);font-weight:700;font-size:17px;letter-spacing:.06em;text-transform:uppercase}
+.say p{margin:1px 0 0;font-size:15.5px;color:var(--muted);line-height:1.42}
+.say .x{position:absolute;top:6px;right:6px;border:0;background:none;font-size:20px;color:var(--soft);width:30px;height:30px;border-radius:8px}
+.trayh{position:relative;display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:12px 16px 6px;flex-wrap:wrap}
+.trayh b{font-family:var(--cond);font-weight:700;font-size:16px;letter-spacing:.08em}
+.trayh small{color:var(--soft);font-size:14px}
+.tray{position:relative;display:flex;flex-wrap:wrap;gap:10px;padding:0 14px 4px;min-height:62px}
+.tray .empty{color:var(--muted);font-size:15.5px;align-self:center;padding:0 4px}
+.piece{user-select:none;-webkit-user-select:none;display:flex;align-items:center;gap:10px;padding:7px 12px 7px 7px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);touch-action:none;cursor:grab;line-height:1.2}
+.piece:hover{border-color:var(--teal)}
+.piece.armed{border-color:var(--teal);background:var(--teal-soft);box-shadow:0 0 0 2px var(--teal)}
+.piece .ic{width:44px;height:44px;flex:none;display:block}
+.piece .t{font-family:var(--cond);font-weight:700;font-size:16px;letter-spacing:.05em;text-transform:uppercase}
+.piece small{display:block;color:var(--muted);font-size:13px;font-family:var(--sans);text-transform:none;letter-spacing:0;font-weight:500}
+.piece.mono .t{font-family:var(--mono);text-transform:none;letter-spacing:0;font-size:14px;font-weight:500}
+.piece .flip{border:1.5px solid var(--line);background:var(--card2);border-radius:10px;padding:5px 9px;font-family:var(--cond);font-weight:700;font-size:14px;letter-spacing:.06em;margin-left:4px;touch-action:manipulation}
+.piece .flip:hover{border-color:var(--teal);color:var(--teal-ink)}
+.ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:100;opacity:.95;transform:translate(-50%,-50%) rotate(-2deg);box-shadow:0 12px 28px rgba(38,48,76,.25)}
+.tools{position:relative;display:flex;align-items:center;justify-content:center;gap:2px;padding:6px 8px;margin:12px auto 16px;width:max-content;max-width:calc(100% - 20px);background:var(--card);border:1.5px solid var(--line);border-radius:18px;flex-wrap:wrap}
+.tools button{width:46px;height:44px;border:0;background:none;border-radius:12px;display:grid;place-items:center;color:var(--ink)}
+.tools button:hover{background:var(--card2)}
+.tools button.on{background:var(--teal-soft);color:var(--teal-ink)}
+.tools .sep{width:1.5px;height:26px;background:var(--line);margin:0 4px}
+.tools svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:420px){.tools button{width:38px}.tools .sep{margin:0 1px}}
+/* kit scene */
+.kitscene{position:relative;padding:12px 16px 4px;display:grid;gap:12px}
+.kitbox{border:2px dashed var(--line);border-radius:18px;padding:14px;background:color-mix(in srgb,var(--card) 85%,transparent)}
+.kitbox.hot{border-color:var(--teal);background:var(--teal-soft)}
+.kitbox h4{margin:0 0 10px;font-family:var(--cond);font-weight:700;font-size:18px;letter-spacing:.08em;text-transform:uppercase}
+.kitgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:520px){.kitgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.slot{min-height:112px;border:1.5px dashed var(--line);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px;text-align:center;font-family:var(--cond);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:14px;color:var(--soft)}
+.slot.full{border:1.5px solid var(--teal);background:var(--teal-soft);color:var(--ink);font-weight:700}
+.slot svg{width:58px;height:58px}
+.soft{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-family:var(--cond);font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:15px}
+.chip{font-family:var(--cond);font-weight:600;letter-spacing:.05em;text-transform:uppercase;font-size:14px;border:1.5px solid var(--line);border-radius:20px;padding:2px 11px;background:var(--card)}
+/* steps carousel */
+h2.sec{font-family:var(--cond);font-weight:700;font-size:26px;letter-spacing:.06em;margin:26px 2px 10px}
+.carousel{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;scrollbar-width:thin}
+.lcard{flex:0 0 300px;scroll-snap-align:start;display:flex;align-items:center;gap:12px;padding:10px 14px 10px 10px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);text-align:left;position:relative}
+.lcard.on{border:2.5px solid #3c7f8c;padding:9px 13px 9px 9px}
+.lcard .th{width:96px;height:72px;flex:none;display:grid;place-items:center}
+.lcard .th svg{width:72px;height:72px}
+.lcard .t{flex:1;font-family:var(--cond);font-weight:700;font-size:19px;letter-spacing:.06em;text-transform:uppercase;line-height:1.15;text-align:center}
+.lcard .chev{width:22px;height:22px;flex:none;fill:none;stroke:#3c7f8c;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.lcard .tick{position:absolute;top:8px;right:10px;width:22px;height:22px;border-radius:50%;background:var(--teal);color:#fff;font-size:12px;display:grid;place-items:center;font-style:normal;font-weight:700}
+/* lesson panel */
+.panel{padding:8px}
+.tabs{display:flex;gap:6px;padding:10px 12px 0;overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:none;border:0;background:none;padding:6px 8px 12px;font-family:var(--cond);font-weight:600;font-size:19px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);white-space:nowrap;position:relative}
+.tabs button.on{color:var(--ink);font-weight:700}
+.tabs button.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;border-radius:5px;background:var(--ink)}
+.inner{margin-top:8px;border:1.5px solid var(--line);border-radius:14px;padding:20px 20px 18px}
+.kicker{font-family:var(--cond);font-weight:700;letter-spacing:.1em;color:var(--teal-ink);font-size:15px;text-transform:uppercase}
+.inner h2{margin:2px 0 6px;font-family:var(--cond);font-weight:700;font-size:30px;letter-spacing:.05em;line-height:1.05;text-transform:uppercase}
+.lead{color:var(--muted);margin:0 0 14px;font-size:18px;line-height:1.5}
+.prose p{color:var(--muted);margin:0 0 12px;font-size:17.5px}
+.feat{display:grid;gap:12px;margin:6px 0 4px}
+.feat .r{display:flex;align-items:center;gap:16px;color:var(--muted);font-size:17px;line-height:1.35}
+.feat .bx{width:52px;height:52px;flex:none;border:1.5px solid var(--line);border-radius:12px;display:grid;place-items:center;background:var(--card)}
+.feat .bx svg{width:26px;height:26px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.feat .r.ok .bx{background:var(--teal-soft);border-color:var(--teal)}
+.feat .r.ok .bx svg{stroke:var(--teal-ink);stroke-width:2.6}
+.feat .r.ok span{color:var(--ink)}
+.callout{border:1.5px solid var(--line);border-radius:12px;padding:10px 13px;font-size:16px;line-height:1.5;margin:14px 0 0;color:var(--muted)}
+.callout.warn{border-color:color-mix(in srgb,var(--warn) 50%,var(--line));background:color-mix(in srgb,var(--warn) 9%,var(--card))}
+.callout b.h{display:block;font-family:var(--cond);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);font-size:15px}
+.done-row{display:flex;justify-content:space-between;align-items:center;margin:12px 6px 6px;gap:10px;flex-wrap:wrap}
+.btn{border:1.5px solid var(--line);background:var(--card);border-radius:12px;height:46px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:var(--cond);font-weight:700;font-size:17px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.btn:hover{border-color:var(--ink)}
+.btn.navy{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn.teal{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.sq{width:54px;padding:0}
+.btn svg{width:22px;height:22px}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.done{background:var(--teal-soft);border-color:var(--teal);color:var(--teal-ink)}
+.btn.pulse{animation:bp 1.6s infinite}
+@keyframes bp{0%,100%{box-shadow:0 0 0 0 var(--teal-soft)}50%{box-shadow:0 0 0 7px var(--teal-soft)}}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-family:var(--cond);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:15px;color:var(--soft);padding:6px;border-bottom:1.5px solid var(--line)}
+td{padding:7px 6px;border-bottom:1px dashed var(--line);font-family:var(--mono);font-size:14px}
+tr.hl td{background:var(--teal-soft)}
+tbody tr{cursor:pointer}tbody tr:hover td{background:var(--card2)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+.pinscroll{max-height:340px;overflow:auto;border:1.5px solid var(--line);border-radius:12px}
+/* try it */
+.try{margin-top:18px;padding:18px}
+.try-h{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.try-h h3{margin:0;flex:1;white-space:nowrap;font-family:var(--cond);font-weight:700;font-size:26px;letter-spacing:.06em;text-transform:uppercase}
+.codebox{border:1.5px solid var(--line);border-radius:14px;font-family:var(--mono);font-size:15px;line-height:1.75;overflow-x:auto;counter-reset:ln;padding:10px 0;background:var(--card)}
+.codebox .l{display:block;white-space:pre;padding-right:14px}
+.codebox .l::before{counter-increment:ln;content:counter(ln);display:inline-block;width:44px;text-align:center;margin-right:16px;color:var(--soft);border-right:1.5px solid var(--line)}
+.codebox .ph{color:var(--soft);padding:26px 18px;text-align:center;font-family:var(--sans)}
+.kw{color:var(--kw)}.str{color:var(--str)}.num{color:var(--num)}.fn{color:var(--fn)}.cm{color:var(--cm);font-style:italic}
+.parsons{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:10px}
+@media (max-width:560px){.parsons{grid-template-columns:minmax(0,1fr)}}
+.parsons h4{margin:0 0 6px;font-family:var(--cond);font-weight:700;font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.bank,.file{border-radius:14px;padding:8px;min-height:130px;display:flex;flex-direction:column;gap:6px}
+.bank{background:var(--card2);border:1.5px dashed var(--line)}
+.file{border:1.5px solid var(--line);background:var(--card);counter-reset:ln}
+.bank.hot,.file.hot{outline:3px solid var(--teal);outline-offset:2px}
+.file .ph{color:var(--soft);font-size:15px;padding:14px 8px;text-align:center}
+.cl{user-select:none;-webkit-user-select:none;font-family:var(--mono);font-size:13.5px;line-height:1.4;padding:7px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);white-space:pre;overflow:hidden;text-overflow:ellipsis;touch-action:none;cursor:grab}
+.cl:hover{border-color:var(--teal)}
+.file .cl{display:flex;border-color:transparent;background:transparent}
+.file .cl:hover{border-color:var(--line)}
+.file .cl::before{counter-increment:ln;content:counter(ln);display:inline-block;width:20px;text-align:right;margin-right:12px;color:var(--soft);flex:none}
+.file .cl.bad{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,var(--card))}
+.pbtns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.mon{margin-top:14px;border:1.5px solid var(--line);border-radius:14px;overflow:hidden}
+.mon.hot{outline:3px solid var(--teal);outline-offset:2px}
+.mon-h{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;border-bottom:1.5px solid var(--line);flex-wrap:wrap}
+.mon-h b{font-family:var(--cond);font-weight:700;font-size:18px;letter-spacing:.06em;text-transform:uppercase}
+.mon-h .st{font-family:var(--cond);font-weight:600;font-size:14px;letter-spacing:.08em;text-transform:uppercase;border-radius:20px;padding:1px 10px;border:1.5px solid var(--line);color:var(--soft)}
+.mon-h .st.on{border-color:var(--teal);color:var(--teal-ink);background:var(--teal-soft)}
+.mon-h .sp{flex:1}
+.term{margin:0;background:var(--card2);color:var(--ink);font-family:var(--mono);font-size:13.5px;line-height:1.6;padding:12px 14px;min-height:140px;max-height:230px;overflow:auto;white-space:pre-wrap}
+.term .pr{color:var(--teal-ink)}.term .er{color:#c0392b}.term .dim{color:var(--soft)}
+[data-theme="dark"] .term .er{color:#ff8f86}
+.dropline{margin:10px 12px 12px;border:2px dashed var(--line);border-radius:12px;padding:10px;color:var(--soft);text-align:center;font-family:var(--cond);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.chainh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:18px;flex-wrap:wrap}
+.chainh b{font-family:var(--cond);font-weight:700;font-size:18px;letter-spacing:.06em;text-transform:uppercase}
+.cstat{font-family:var(--cond);font-weight:600;font-size:14px;letter-spacing:.08em;text-transform:uppercase;border-radius:20px;padding:1px 10px;border:1.5px solid var(--line);color:var(--soft)}
+.cstat.ok{border-color:var(--teal);color:var(--teal-ink);background:var(--teal-soft)}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.chain .seg{font-family:var(--cond);font-weight:600;font-size:14.5px;letter-spacing:.05em;text-transform:uppercase;border:1.5px dashed var(--line);border-radius:10px;padding:3px 9px;color:var(--soft)}
+.chain .seg.on{border-style:solid;border-color:var(--teal);color:var(--ink);background:var(--teal-soft)}
+.chain .ar{color:var(--soft)}
+.foot{margin:18px 4px 0;font-size:14.5px;color:var(--soft);line-height:1.55}
+/* bottom nav */
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#ece2d2;border-top:1.5px solid var(--line);display:flex;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+[data-theme="dark"] .bnav{background:#161b2a}
+.bnav .in{display:flex;justify-content:space-around;width:100%;max-width:640px}
+.bnav button{border:0;background:none;width:60px;height:52px;border-radius:14px;display:grid;place-items:center;color:var(--ink)}
+.bnav button:hover,.bnav button.on{background:rgba(38,48,76,.07)}
+[data-theme="dark"] .bnav button:hover{background:rgba(255,255,255,.06)}
+.bnav svg{width:30px;height:30px}
+/* sheets */
+.sheet-bg{position:fixed;inset:0;background:rgba(38,48,76,.32);opacity:0;pointer-events:none;transition:.2s;z-index:40}
+.sheet-bg.show{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:50%;bottom:84px;transform:translate(-50%,16px);width:min(640px,calc(100% - 20px));max-height:calc(100vh - 150px);background:var(--card);border:1.5px solid var(--line);border-radius:20px;box-shadow:0 24px 60px rgba(38,48,76,.25);display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:.22s;z-index:41}
+.sheet.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.sheet-h{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1.5px solid var(--line)}
+.sheet-h h3{margin:0;font-family:var(--cond);font-weight:700;font-size:24px;letter-spacing:.08em;text-transform:uppercase}
+.sheet-b{overflow:auto;padding:8px 14px 16px}
+.prow{display:flex;gap:14px;align-items:center;padding:10px 4px;border-bottom:1px dashed var(--line);width:100%;border-left:0;border-right:0;border-top:0;background:none;text-align:left}
+.prow .ic{width:56px;height:56px;flex:none}
+.prow b{display:block;font-family:var(--cond);font-weight:700;font-size:18px;letter-spacing:.05em;text-transform:uppercase}
+.prow span.d{color:var(--muted);font-size:15.5px}
+button.prow:hover{background:var(--card2)}
+.num-b{width:44px;height:44px;flex:none;border:1.5px solid var(--line);border-radius:12px;display:grid;place-items:center;font-family:var(--cond);font-weight:700;font-size:19px}
+.prow.isdone .num-b{background:var(--teal);border-color:var(--teal);color:#fff}
+.prow.cur{background:var(--teal-soft)}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 4px;border-bottom:1px dashed var(--line)}
+.setrow b{font-family:var(--cond);font-weight:700;font-size:18px;letter-spacing:.05em;text-transform:uppercase}
+.setrow span{display:block;color:var(--muted);font-size:15px}
+.tog{width:56px;height:32px;border-radius:20px;border:1.5px solid var(--line);background:var(--card2);position:relative;flex:none}
+.tog::after{content:"";position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;background:var(--card);border:1.5px solid var(--line);transition:.2s}
+.tog.on{background:var(--teal);border-color:var(--teal)}
+.tog.on::after{left:27px;border-color:#fff}
+.pulse-t{animation:pt 1.2s infinite}
+@keyframes pt{0%,100%{opacity:1}50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.pulse-t,.btn.pulse{animation:none}}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap" id="top">
+  <header>
+    <svg class="logo" viewBox="0 0 76 44" aria-hidden="true"><rect x="2" y="2" width="72" height="40" rx="20" fill="none" stroke="var(--ink)" stroke-width="5"/><path d="M27 31v-9a11 11 0 0 1 22 0v9z" fill="var(--ink)"/><rect x="24" y="30" width="28" height="4.5" rx="2" fill="var(--ink)"/><circle cx="14" cy="22" r="3.5" fill="var(--ink)"/><circle cx="62" cy="22" r="3.5" fill="var(--ink)"/><path d="M33 21a5 5 0 0 1 4-5" stroke="var(--bg)" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+    <div class="brand"><h1>BLINK LAB</h1><p>WIRE · CODE · BLINK</p></div>
+  </header>
+  <div class="statrow">
+    <div class="card prog"><svg viewBox="0 0 40 40"><path d="M4 9c6-3 11-2 16 1 5-3 10-4 16-1v23c-6-3-11-2-16 1-5-3-10-4-16-1z"/><path d="M20 10v23"/></svg><div style="flex:1"><div class="lbl">BLINKING LED</div><div class="barrow"><div class="bar"><i id="pbar"></i></div><b id="pcount">0/10</b></div></div></div>
+    <div class="clock" id="clock"></div>
+  </div>
+
+  <div class="main">
+    <div class="left">
+      <div class="card viewer" id="viewer">
+        <div class="vhint" id="vhint"><b id="vtag"></b><span class="long">Drag or WASD to pan · Q / E to rotate · Scroll to zoom</span></div>
+        <div id="scene"></div>
+        <div class="say" id="say"><button class="x" id="sayX" aria-label="Dismiss">×</button><h3 id="sayT"></h3><p id="sayD"></p></div>
+        <div class="trayh" id="trayH"><b>PARTS TRAY</b><small>drag onto the board, or tap a part then tap where it goes</small></div>
+        <div class="tray" id="tray"></div>
+        <div class="tools" id="tools">
+          <button data-act="rotl" title="Rotate left (Q)" aria-label="Rotate left"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg></button>
+          <button data-act="rotr" title="Rotate right (E)" aria-label="Rotate right"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7L20 8.5"/><path d="M20 3.5v5h-5"/></svg></button>
+          <span class="sep"></span>
+          <button data-act="zout" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+          <button data-act="zin" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+          <span class="sep"></span>
+          <button data-act="tilt" class="on" title="3D or top-down view" aria-label="3D or top-down view"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 5l2.6 7H9.4z" fill="#d6453c" stroke="#d6453c" stroke-width="1"/><path d="M12 19l-2.6-7h5.2z"/></svg></button>
+          <span class="sep"></span>
+          <button data-act="plabels" class="on" title="Part labels" aria-label="Part labels"><svg viewBox="0 0 24 24"><path d="M3 16c3 0 3-6 6-6s3 4 6 4 3-6 6-6"/><circle cx="9" cy="10" r="1.6"/><circle cx="15" cy="14" r="1.6"/></svg></button>
+          <button data-act="labels" class="on" title="Cobbler pin labels" aria-label="Cobbler pin labels"><svg viewBox="0 0 24 24"><path d="M2 12h4l2-5 3 10 3-8 2 3h6"/></svg></button>
+          <span class="sep"></span>
+          <button data-act="hint" title="Hint: show me where" aria-label="Hint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/></svg></button>
+          <button data-act="undo" title="Redo this step" aria-label="Redo this step"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+        </div>
+      </div>
+      <h2 class="sec">STEPS</h2>
+      <div class="carousel" id="carousel"></div>
+    </div>
+    <div class="right">
+      <div class="card panel" id="lesson"></div>
+      <div class="card try" id="try"></div>
+      <p class="foot">Based on the <a href="https://martinsolent.github.io/Raspberry_Pi_3/docs/section-2/">Blinking LED Project</a> walkthrough, which credits NERDCAVE's LED Control tutorial. Look inspired by <a href="https://learn-arduino-red.vercel.app/">Learn Arduino</a>. The drawings are simplified, so check the labels on your own T-Cobbler before wiring.</p>
+    </div>
+  </div>
+</div>
+
+<nav class="bnav" id="bnav"><div class="in">
+  <button data-nav="home" aria-label="Home" title="Home"><svg viewBox="0 0 32 32"><path d="M4 15L16 4l12 11v13h-8v-8h-8v8H4z" fill="var(--ink)"/></svg></button>
+  <button data-nav="steps" aria-label="Steps" title="Steps"><svg viewBox="0 0 32 32" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linejoin="round"><path d="M3 7c5-2.5 9-2 13 1 4-3 8-3.5 13-1v19c-5-2.5-9-2-13 1-4-3-8-3.5-13-1z"/><path d="M16 8v19"/></svg></button>
+  <button data-nav="parts" aria-label="Parts" title="Parts"><svg viewBox="0 0 32 32" fill="none" stroke="var(--ink)" stroke-width="2.2"><rect x="8" y="8" width="16" height="16" rx="2"/><rect x="12" y="12" width="8" height="8" fill="var(--ink)"/><path d="M12 3v5M16 3v5M20 3v5M12 24v5M16 24v5M20 24v5M3 12h5M3 16h5M3 20h5M24 12h5M24 16h5M24 20h5"/></svg></button>
+  <button data-nav="run" aria-label="Run simulation" title="Run simulation"><svg viewBox="0 0 32 32" fill="none" stroke="var(--ink)" stroke-width="2.2"><rect x="3" y="6" width="26" height="20" rx="2"/><path d="M13 11l8 5-8 5z" fill="var(--ink)"/></svg></button>
+  <button data-nav="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 32 32"><path fill="var(--ink)" d="M13.5 3h5l.8 3.6 2.6 1.1 3.1-2 3.5 3.5-2 3.1 1.1 2.6 3.6.8v5l-3.6.8-1.1 2.6 2 3.1-3.5 3.5-3.1-2-2.6 1.1-.8 3.6h-5l-.8-3.6-2.6-1.1-3.1 2-3.5-3.5 2-3.1-1.1-2.6L2 18.5v-5l3.6-.8 1.1-2.6-2-3.1 3.5-3.5 3.1 2 2.6-1.1zM16 11a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg></button>
+</div></nav>
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sh-steps" role="dialog" aria-label="Steps"><div class="sheet-h"><h3>Steps</h3><button class="btn" data-close>Close</button></div><div class="sheet-b" id="stepList"></div></div>
+<div class="sheet" id="sh-parts" role="dialog" aria-label="Parts"><div class="sheet-h"><h3>Parts</h3><button class="btn" data-close>Close</button></div><div class="sheet-b" id="partList"></div></div>
+<div class="sheet" id="sh-settings" role="dialog" aria-label="Settings"><div class="sheet-h"><h3>Settings</h3><button class="btn" data-close>Close</button></div><div class="sheet-b" id="setList"></div></div>
+<script>
+{
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- icons ---------- */
+const ICON={
+ pi:`<svg viewBox="0 0 48 48"><rect x="4" y="12" width="40" height="28" rx="4" fill="#256b3e"/><rect x="4" y="10" width="40" height="27" rx="4" fill="#3c9a5c"/><g fill="#e8b84a">${[0,1,2,3,4,5,6,7,8,9].map(i=>`<rect x="${9+i*3}" y="12" width="1.6" height="1.6"/><rect x="${9+i*3}" y="15" width="1.6" height="1.6"/>`).join('')}</g><rect x="15" y="20" width="11" height="11" rx="2" fill="#d8dce1"/><rect x="35" y="17" width="10" height="7" rx="1" fill="#d8dce1"/><rect x="35" y="27" width="10" height="7" rx="1" fill="#d8dce1"/></svg>`,
+ cobbler:`<svg viewBox="0 0 48 48"><rect x="4" y="6" width="40" height="12" rx="3" fill="#22345c"/><rect x="8" y="9" width="32" height="6" rx="1.5" fill="#15181c"/><rect x="17" y="18" width="14" height="27" rx="2" fill="#22345c"/><g fill="#e8b84a">${[0,1,2,3,4].map(i=>`<circle cx="19.5" cy="${23+i*5}" r="1.4"/><circle cx="28.5" cy="${23+i*5}" r="1.4"/>`).join('')}</g><path d="M14 6 L10 1 M34 6 L38 1" stroke="#b9bcc1" stroke-width="3" stroke-linecap="round"/></svg>`,
+ bb:`<svg viewBox="0 0 48 48"><rect x="6" y="6" width="36" height="40" rx="4" fill="#ddd3c1"/><rect x="6" y="4" width="36" height="39" rx="4" fill="#fbf8f1"/><rect x="23" y="6" width="2" height="35" fill="#ece3d3"/><g fill="#6b5d4c" opacity=".55">${[0,1,2,3,4,5,6].map(r=>[10,14,18,30,34,38].map(c=>`<rect x="${c-1}" y="${8+r*5}" width="2" height="2"/>`).join('')).join('')}</g></svg>`,
+ jump:`<svg viewBox="0 0 48 48"><path d="M8 40 Q14 6 26 18" fill="none" stroke="#3a3f47" stroke-width="4.5" stroke-linecap="round"/><path d="M20 42 Q30 8 40 16" fill="none" stroke="#3fb950" stroke-width="4.5" stroke-linecap="round"/><rect x="5" y="38" width="6" height="7" rx="1" fill="#c7ccd4"/><rect x="23" y="15" width="6" height="6" rx="1" fill="#c7ccd4"/><rect x="17" y="40" width="6" height="7" rx="1" fill="#c7ccd4"/><rect x="37" y="13" width="6" height="6" rx="1" fill="#c7ccd4"/></svg>`,
+ led:`<svg viewBox="0 0 48 48"><path d="M16 22a8 8 0 0 1 16 0v12H16z" fill="#e5534b"/><rect x="14" y="32" width="20" height="4" rx="1.5" fill="#b8382f"/><path d="M20 36v10M28 36v8" stroke="#9aa1aa" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="21" cy="21" rx="2.2" ry="4.5" fill="#fff" opacity=".55"/></svg>`,
+ res:`<svg viewBox="0 0 48 48"><path d="M2 24h44" stroke="#9aa1aa" stroke-width="2.5"/><rect x="11" y="16" width="26" height="16" rx="7" fill="#e9cf9f"/><rect x="15" y="16" width="3" height="16" fill="#e5534b"/><rect x="20" y="16" width="3" height="16" fill="#e5534b"/><rect x="25" y="16" width="3" height="16" fill="#8b4513"/><rect x="31" y="16" width="3" height="16" fill="#c9a227"/><rect x="13" y="18" width="22" height="3" rx="1.5" fill="#fff" opacity=".4"/></svg>`,
+ res10k:`<svg viewBox="0 0 48 48"><path d="M2 24h44" stroke="#9aa1aa" stroke-width="2.5"/><rect x="11" y="16" width="26" height="16" rx="7" fill="#e9cf9f"/><rect x="15" y="16" width="3" height="16" fill="#8b4513"/><rect x="20" y="16" width="3" height="16" fill="#111"/><rect x="25" y="16" width="3" height="16" fill="#f0883e"/><rect x="31" y="16" width="3" height="16" fill="#c9a227"/></svg>`,
+ button:`<svg viewBox="0 0 48 48"><rect x="8" y="20" width="32" height="16" rx="3" fill="#3a3f47"/><circle cx="24" cy="22" r="9" fill="#e5534b"/><circle cx="21" cy="19" r="3" fill="#fff" opacity=".35"/><path d="M12 36v8M36 36v8" stroke="#9aa1aa" stroke-width="2.5"/></svg>`,
+ buzzer:`<svg viewBox="0 0 48 48"><circle cx="24" cy="25" r="16" fill="#15181c"/><circle cx="24" cy="23" r="16" fill="#2a2e34"/><circle cx="24" cy="23" r="4" fill="#15181c"/><path d="M38 11a18 18 0 0 1 0 24" stroke="#2aa89a" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`,
+ kit:`<svg viewBox="0 0 48 48"><path d="M6 16h36v24a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="#2aa89a"/><path d="M4 10h40v8H4z" fill="#ef6b8f"/><rect x="20" y="23" width="8" height="4" rx="2" fill="#fff"/></svg>`,
+ ribbon:`<svg viewBox="0 0 48 48"><path d="M10 40 C10 10 38 4 38 18" fill="none" stroke="#c9ccd1" stroke-width="9"/><rect x="2" y="36" width="16" height="8" rx="1.5" fill="#2a2e34"/><rect x="2" y="36" width="3" height="8" fill="#e5534b"/><rect x="30" y="16" width="16" height="8" rx="1.5" fill="#2a2e34"/><rect x="30" y="16" width="3" height="8" fill="#e5534b"/></svg>`,
+ wireBlack:`<svg viewBox="0 0 48 48"><path d="M8 38 Q24 0 40 38" fill="none" stroke="#3a3f47" stroke-width="5.5" stroke-linecap="round"/><rect x="5" y="36" width="7" height="8" rx="1" fill="#c7ccd4"/><rect x="36" y="36" width="7" height="8" rx="1" fill="#c7ccd4"/></svg>`,
+ wireGreen:`<svg viewBox="0 0 48 48"><path d="M8 38 Q24 0 40 38" fill="none" stroke="#3fb950" stroke-width="5.5" stroke-linecap="round"/><rect x="5" y="36" width="7" height="8" rx="1" fill="#c7ccd4"/><rect x="36" y="36" width="7" height="8" rx="1" fill="#c7ccd4"/></svg>`,
+ term:`<svg viewBox="0 0 48 48"><rect x="4" y="8" width="40" height="32" rx="6" fill="#2b2119"/><path d="M11 18l6 5-6 5" fill="none" stroke="#9be7a6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 30h12" stroke="#f4eadb" stroke-width="3" stroke-linecap="round"/></svg>`,
+ code:`<svg viewBox="0 0 48 48"><rect x="6" y="4" width="36" height="40" rx="6" fill="#2b2119"/><path d="M12 14h14M12 20h20M16 26h16M16 32h10" stroke-width="3" stroke-linecap="round" stroke="#9be7a6"/><path d="M12 14h6" stroke="#ff8fae" stroke-width="3" stroke-linecap="round"/></svg>`,
+ play:`<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="#2aa89a"/><path d="M19 15l14 9-14 9z" fill="#fff"/></svg>`
+};
+
+/* ---------- T-Cobbler rows ---------- */
+const COB_L=['3V3','SDA','SCL','#4','GND','#17','#27','#22','3V3','MOSI','MISO','SCLK','GND','ID_SD','#5','#6','#13','#19','#26','GND'];
+const COB_R=['5V','5V','GND','TXD','RXD','#18','GND','#23','#24','GND','#25','CE0','CE1','ID_SC','GND','#12','GND','#16','#20','#21'];
+const pretty=l=>l.startsWith('#')?'GPIO'+l.slice(1):l;
+const labCol=l=>l==='5V'?'#ff8a80':l==='3V3'?'#ffb26b':l==='GND'?'#dfe3e8':l.startsWith('#')?'#9be7a6':'#a8d4ff';
+const dotCol=l=>l==='5V'?'#e5534b':l==='3V3'?'#f0883e':l==='GND'?'#6b7079':l.startsWith('#')?'#2f8f4e':'#388bfd';
+
+/* ---------- geometry (board units) ---------- */
+const X={N:448,P:466,a:500,b:518,c:536,d:554,e:572,f:608,g:626,h:644,i:662,j:680,p:714,n:732};
+const COLS='NPabcdefghijpn';
+const rowY=r=>100+(r-1)*18;
+const holeXY=h=>[X[h[0]],rowY(+h.slice(1))];
+const ALL=[];for(const c of COLS)for(let r=1;r<=30;r++)ALL.push(c+r);
+const grp=h=>{const c=h[0],r=h.slice(1);if('NPpn'.includes(c))return c;return('abcde'.includes(c)?'L':'R')+r};
+const railName={P:'the + rail (left)',N:'the − rail (left)',p:'the + rail (right)',n:'the − rail (right)'};
+const groupName=g=>railName[g]||`row ${g.slice(1)}, columns ${g[0]==='L'?'A–E':'F–J'}`;
+const holeName=h=>'NPpn'.includes(h[0])?`${railName[h[0]]} at row ${h.slice(1)}`:`row ${h.slice(1)}, column ${h[0].toUpperCase()}`;
+
+/* ---------- data ---------- */
+const KIT=[
+ {id:'pi',name:'Raspberry Pi',icon:'pi',need:1,d:'Runs your Python code and switches the GPIO pins on and off.'},
+ {id:'cob',name:'T-Cobbler Plus + ribbon cable',icon:'cobbler',need:1,d:'Carries all 40 GPIO pins onto the breadboard, each one labelled.'},
+ {id:'bb',name:'Breadboard',icon:'bb',need:1,d:'Lets you build without soldering. Holes in the same row (A–E or F–J) are joined underneath.'},
+ {id:'jw',name:'2 male-to-male jumper wires',icon:'jump',need:1,d:'Make links from one part of the breadboard to another.'},
+ {id:'led',name:'LED',icon:'led',need:1,d:'A light-emitting diode. The long leg is + (anode), the short leg is − (cathode).'},
+ {id:'r220',name:'220 Ω resistor',icon:'res',need:1,d:'Red-red-brown. Limits the current so the LED and the pin stay safe.'},
+ {id:'r10k',name:'10 kΩ resistor',icon:'res10k',need:0,why:'Brown-black-orange is 10 kΩ. That lets so little current through that the LED would barely glow. You want 220 Ω: red-red-brown.'},
+ {id:'btn',name:'Push button',icon:'button',need:0,why:'There is no button in this project. The code switches the LED by itself. Buttons come later, when you start reading inputs.'},
+ {id:'buz',name:'Buzzer',icon:'buzzer',need:0,why:'Not this time. This project has one output, and it is the LED.'}
+];
+const SHELF=['r10k','bb','led','btn','pi','jw','buz','r220','cob'];
+const WIRES={
+ w1:{step:'ground',name:'Jumper wire 1',groups:['P','L5'],pref:['P5','a5'],color:'#3a3f47',hi:'#6b717b',icon:'wireBlack'},
+ w2:{step:'signal',name:'Jumper wire 2',groups:['L6','L26'],pref:['a6','a26'],color:'#2fa84a',hi:'#7fe08f',icon:'wireGreen'},
+ r1:{step:'resistor',name:'220 Ω resistor',groups:['P','L27'],pref:['P27','b27'],res:true,icon:'res'}
+};
+const LINES={
+ imp1:{t:'from gpiozero import LED',ind:0},imp2:{t:'from time import sleep',ind:0},mk:{t:'led = LED(17)',ind:0},wh:{t:'while True:',ind:0},
+ on:{t:'led.on()',ind:1},pon:{t:'print("LED ON")',ind:1},s1:{t:'sleep(0.5)',ind:1},off:{t:'led.off()',ind:1},poff:{t:'print("LED OFF")',ind:1},s2:{t:'sleep(0.5)',ind:1},
+ x1:{t:'led = LED(11)',ind:0,trap:'Pin 11 is the physical pin number. gpiozero uses GPIO numbers, so it needs LED(17).'},
+ x2:{t:'import RPi.GPIO as GPIO',ind:0,trap:'This program uses gpiozero, so it doesn\'t need RPi.GPIO at all.'},
+ x3:{t:'sleep(500)',ind:1,trap:'sleep() counts in seconds, so sleep(500) waits more than 8 minutes. Half a second is 0.5.'}
+};
+const SOLN=['imp1','imp2','mk','wh','on','pon','s1','off','poff','s2'];
+const BANK0=['wh','x1','s1','imp2','off','pon','x3','mk','poff','imp1','on','x2','s2'];
+const CODE_TXT=`from gpiozero import LED
+from time import sleep
+
+led = LED(17)
+
+while True:
+    led.on()
+    print("LED ON")
+    sleep(0.5)
+    led.off()
+    print("LED OFF")
+    sleep(0.5)`;
+const STEPS=[
+{id:'kit',kind:'kit',icon:'kit',title:'Gather your kit',sub:'Six parts for your first circuit',
+ hintTxt:'Leave out the 10 kΩ resistor, the button and the buzzer.',
+ task:'Drag each part you need from the parts tray into your kit. Three parts on the shelf don\'t belong in this project, so leave them out.',
+ why:'<p>Blinking an LED is the hardware version of "Hello World". If the LED flashes, you know the Pi, the wiring and the code all work, which makes it the first thing to build on any new setup.</p><p>On the software side you need Python 3 and Visual Studio Code with the Python extension.</p>',
+ tip:'The 220 Ω resistor has red, red and brown bands.',kit:['Raspberry Pi','T-Cobbler Plus','Breadboard','2 jumper wires','LED','220 Ω resistor','Python 3','VS Code'],
+ doneT:'Kit complete',doneMsg:'You have everything for the build.'},
+{id:'cobbler',kind:'cobbler',icon:'cobbler',title:'Mount the T-Cobbler',sub:'Bring every GPIO pin onto the breadboard',
+ hintTxt:'Drop the T-Cobbler on the dashed outline at the top of the breadboard.',
+ task:'Drag the T-Cobbler onto the top of the breadboard so its two rows of pins sit either side of the centre gap.',
+ why:'<p>The T-Cobbler copies all 40 header pins onto the breadboard and prints a label beside each one. Every row it sits in is now joined to one Pi pin, so you wire to labels instead of counting pins on the Pi itself.</p><p>Open the Pinout tab for the full list.</p>',
+ warn:'Press it in gently and evenly. Bent pins are the most common way to ruin a cobbler.',kit:['T-Cobbler Plus','Breadboard'],
+ doneT:'Cobbler mounted',doneMsg:'Tap a hole in row 6 to see which pin it lines up with.'},
+{id:'ribbon',kind:'ribbon',icon:'ribbon',title:'Connect the ribbon cable',sub:'Cobbler end first, then the Pi',
+ hintTxt:'Flip each plug until the key points up and the red stripe is on the left, then drop it on its socket.',
+ task:'Plug the cable into the T-Cobbler first, then into the Pi. Use Flip to turn a plug round before you drop it.',
+ why:'<p>The cobbler\'s socket has a notch, so that end only fits one way. The Pi\'s header has no notch at all, which is why you plug in the cobbler first and then follow the cable straight to the Pi with no twist.</p><p>The red stripe marks wire 1 of the cable. It must land on pin 1 at both ends. Backwards, the cable would put 5 V on pins that can\'t take it.</p>',
+ warn:'Connect the cable with the Pi switched off. Plugged in the wrong way round, it can damage the Pi or anything attached to it.',tip:'Pin 1 is marked with a square pad on the Pi\'s header.',kit:['Ribbon cable','Raspberry Pi','T-Cobbler Plus'],
+ doneT:'Cable connected',doneMsg:'Stripe on pin 1 at both ends, with no twist.'},
+{id:'ground',kind:'wire',piece:'w1',icon:'wireBlack',title:'Ground wire',sub:'Put GND on the power rail',
+ hintTxt:'One end in the + rail at row 5, the other in row 5, column A.',
+ task:'Place jumper wire 1 with one end in the + rail at row 5 and the other in row 5, column A. Row 5 lines up with the cobbler\'s GND pin.',
+ why:'<p>Every circuit needs a way back to 0 V. This wire puts ground on the whole rail, so anything plugged into the rail is grounded.</p><p>The guide uses the + rail for this. A rail is one long strip of metal, so it works, but plenty of people keep ground on the − rail to avoid mix-ups. Whichever you pick, the resistor must go in the same rail later.</p>',
+ tip:'Tap any hole on the board to see what it is connected to.',kit:['Jumper wire 1'],
+ doneT:'Rail grounded',doneMsg:'The whole + rail is now connected to GND.'},
+{id:'signal',kind:'wire',piece:'w2',icon:'wireGreen',title:'Signal wire',sub:'Carry GPIO17 down to the LED',
+ hintTxt:'One end in row 6, column A (GPIO17). The other in row 26, column A.',
+ task:'Place jumper wire 2 from row 6, column A (GPIO17) to row 26, column A.',
+ why:'<p>GPIO17 is the pin your code will switch on and off. Taking it down to row 26 moves the circuit away from the cobbler, where there is room to work.</p>',kit:['Jumper wire 2'],
+ doneT:'GPIO17 connected',doneMsg:'Row 26 now carries the signal from GPIO17.'},
+{id:'resistor',kind:'wire',piece:'r1',icon:'res',title:'Add the resistor',sub:'220 Ω to limit the current',
+ hintTxt:'One end in the + rail at row 27, the other in row 27, column B.',
+ task:'Place one end of the resistor in the + rail at row 27 and the other in row 27, column B.',
+ why:'<p>Without a resistor the LED would try to draw more current than a GPIO pin can safely give. That can burn out the LED or damage the pin.</p><p>Resistors work either way round, so it doesn\'t matter which end goes where.</p>',kit:['220 Ω resistor'],
+ doneT:'Resistor fitted',doneMsg:'Row 27 is now connected to ground through 220 Ω.'},
+{id:'led',kind:'led',piece:'led',icon:'led',title:'Fit the LED',sub:'Long leg to the signal, short leg to ground',
+ hintTxt:'Drop the LED on row 26, column E. Its short leg lands in row 27.',
+ task:'Drag the LED onto row 26, column E. The long leg (+) goes in row 26 and the short leg (−) drops into row 27 below it.',
+ why:'<p>An LED is a diode, so current only flows one way: in through the long leg (anode) and out through the short leg (cathode).</p><p>With it in place the circuit runs GPIO17 → row 26 → LED → row 27 → resistor → + rail → GND.</p>',
+ warn:'An LED in backwards won\'t break anything. It just won\'t light.',kit:['LED'],
+ doneT:'Circuit complete',doneMsg:'The hardware is done. Time for the software.'},
+{id:'python',kind:'term',icon:'term',title:'Check Python',sub:'Make sure Python 3 is ready',
+ hintTxt:'The command you want ends in a 3.',
+ task:'Boot the Pi and open the Terminal. Drag the command that checks your Python 3 version into the terminal in Try it yourself.',
+ why:'<p>On Raspberry Pi OS the plain <code>python</code> command often doesn\'t point to anything. <code>python3</code> always means Python 3.</p><p>If Python 3 is missing or out of date, install it from python.org. Then install VS Code for Raspberry Pi from code.visualstudio.com and add the Python extension.</p>',kit:['Python 3','Terminal'],
+ doneT:'Python 3 found',doneMsg:'You\'re ready to write the script.'},
+{id:'code',kind:'code',icon:'code',title:'Write led.py',sub:'Put the program in order',
+ hintTxt:'Imports first, then create the LED, then the loop. Inside the loop: on, print, wait, off, print, wait.',
+ task:'In VS Code, make a project folder and a new file called led.py. Then build the script in Try it yourself: tap or drag lines into led.py in the right order and press Check. Three of the lines are traps.',
+ why:'<p><code>LED</code> from gpiozero controls one output pin, and <code>sleep</code> pauses the program. <code>LED(17)</code> uses the GPIO number, not the physical pin number.</p><p><code>while True</code> repeats forever: on, print, wait half a second, off, print, wait again. Indentation is done for you here.</p>',kit:['VS Code','gpiozero','time'],
+ doneT:'Script correct',doneMsg:'Save led.py. Next, run it.'},
+{id:'run',kind:'run',icon:'play',title:'Run it',sub:'Blink, then stop with Ctrl+C',
+ hintTxt:'Press Run, wait for a couple of blinks, then press Ctrl+C.',
+ task:'Press Run in Try it yourself to start led.py. Watch the LED on the board and the terminal, then press Ctrl+C to stop it.',
+ why:'<p><code>while True</code> never ends by itself. Ctrl+C sends a KeyboardInterrupt, which stops the program and prints a traceback. That\'s expected, not an error in your code.</p><p>In VS Code, click inside the terminal panel first so it receives the keypress.</p>',
+ tip:'Try changing 0.5 to 0.1 on your Pi to make it blink faster.',kit:['led.py'],
+ doneT:'You did it',doneMsg:'Your LED blinked and you stopped it cleanly. That\'s the whole project.'}
+];
+const sIdx=id=>STEPS.findIndex(s=>s.id===id);
+
+/* ---------- state ---------- */
+const S={cur:Math.min(9,Math.max(0,store.get('blink-cur',0))),done:new Set(store.get('blink-done',[])),tab:'task',
+ kit:new Set(),cobbler:false,plug:{cob:false,pi:false},flip:{cob:true,pi:true},ends:{w1:[],w2:[],r1:[]},led:null,
+ armed:null,selHole:null,hint:false,labels:true,term:[],bank:BANK0.slice(),file:[],bad:-1,codeOK:false,
+ running:false,ledOn:false,blinks:0,runLog:[],rot:-32,tilt:true,plabels:true,zoom:1,panX:0,panY:0};
+const before=id=>S.done.has(id)||sIdx(id)<S.cur;
+const effKit=()=>before('kit')?new Set(KIT.filter(k=>k.need).map(k=>k.id)):S.kit;
+const effCob=()=>S.cobbler||before('cobbler');
+const effPlug=k=>S.plug[k]||before('ribbon');
+const effEnds=w=>S.ends[w].length===2?S.ends[w]:before(WIRES[w].step)?WIRES[w].pref:S.ends[w];
+const effLed=()=>S.led||(before('led')?'e26':null);
+const codeDone=()=>S.codeOK||before('code');
+function occupied(){
+  const o=new Set();
+  if(effCob())for(let r=1;r<=20;r++)for(const c of'cdefgh')o.add(c+r);
+  for(const w in WIRES)for(const h of effEnds(w))o.add(h);
+  const l=effLed();if(l){o.add(l);o.add(l[0]+(+l.slice(1)+1))}
+  return o;
+}
+function nearest(pt,free){
+  const occ=free?occupied():null;let best=null,bd=13;
+  for(const h of ALL){if(occ&&occ.has(h))continue;const[x,y]=holeXY(h);const d=Math.hypot(x-pt.x,y-pt.y);if(d<bd){bd=d;best=h}}
+  return best;
+}
+
+/* ---------- feedback line ---------- */
+let sayT=null;
+function setSay(kind,t,d){const el=$('#say');el.className='say '+(kind||'info');$('#sayT').textContent=t;$('#sayD').innerHTML=d}
+function idleSay(){const st=STEPS[S.cur],done=S.done.has(st.id);setSay(done?'ok':'idle',done?'Step complete':'Your move',done?(S.cur<STEPS.length-1?'Press Next when you\'re ready.':'All ten steps done. Nicely built.'):st.task)}
+function say(kind,t,d,ms){setSay(kind,t,d);clearTimeout(sayT);sayT=setTimeout(idleSay,ms||6500)}
+$('#sayX').onclick=()=>{clearTimeout(sayT);idleSay()};
+
+/* ---------- 3D projection ---------- */
+const CX=390,CY=330;
+function V(){const t=S.rot*Math.PI/180;return{c:Math.cos(t),s:Math.sin(t),k:S.tilt?.58:1,h:S.tilt?.95:0,lift:S.tilt?.9:.55}}
+function P(x,y,z,v){v=v||V();z=z||0;const dx=x-CX,dy=y-CY;return[CX+dx*v.c-dy*v.s,CY+v.k*(dx*v.s+dy*v.c)-z*v.h]}
+function unP(X,Y){const v=V();const u=X-CX,w=(Y-CY)/v.k;return{x:CX+u*v.c+w*v.s,y:CY-u*v.s+w*v.c}}
+const pts=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+const R=(x,y,w,d)=>[[x,y],[x+w,y],[x+w,y+d],[x,y+d]];
+function shade(hex,f){const n=parseInt(hex.slice(1),16);const m=v=>Math.max(0,Math.min(255,Math.round(v*f)));return`rgb(${m(n>>16)},${m(n>>8&255)},${m(n&255)})`}
+function box(q,z0,z1,top,side,extra){
+  const v=V();let s='';
+  if(v.h>0){let area=0;for(let i=0;i<q.length;i++){const[a,b]=q[i],[c,d]=q[(i+1)%q.length];area+=a*d-c*b}const sg=area>0?1:-1;
+    for(let i=0;i<q.length;i++){const p1=q[i],p2=q[(i+1)%q.length];let nx=(p2[1]-p1[1])*sg,ny=-(p2[0]-p1[0])*sg;const L=Math.hypot(nx,ny)||1;nx/=L;ny/=L;
+      const sy=nx*v.s+ny*v.c,sx=nx*v.c-ny*v.s;if(sy<=.02)continue;
+      s+=`<polygon points="${pts([P(p1[0],p1[1],z0,v),P(p2[0],p2[1],z0,v),P(p2[0],p2[1],z1,v),P(p1[0],p1[1],z1,v)])}" fill="${shade(side,1.02-.2*sx)}" stroke="#1f2740" stroke-width="1.2" stroke-linejoin="round"/>`}}
+  return s+`<polygon points="${pts(q.map(p=>P(p[0],p[1],z1,v)))}" fill="${top}" stroke="#1f2740" stroke-width="1.2" stroke-linejoin="round" ${extra||''}/>`;
+}
+function world(z,inner){const v=V();const a=v.c,b=v.k*v.s,c=-v.s,d=v.k*v.c,e=CX-a*CX-c*CY,f=CY-b*CX-d*CY;return`<g transform="translate(0 ${(-z*v.h).toFixed(2)}) matrix(${[a,b,c,d,e,f].map(n=>n.toFixed(5)).join(' ')})">${inner}</g>`}
+
+/* ---------- board pieces ---------- */
+function piPart(){
+  let s=box(R(24,300,296,196),-9,0,'#3c9a5c','#256b3e');
+  let w='';
+  for(const[x,y]of[[40,316],[40,480],[304,316],[304,480]])w+=`<circle cx="${x}" cy="${y}" r="7" fill="#e8b84a"/><circle cx="${x}" cy="${y}" r="3.4" fill="#1d4d2d"/>`;
+  w+=`<path d="M200 470 C150 440 120 430 70 432" stroke="#57b373" stroke-width="2" fill="none" opacity=".6"/><path d="M190 410 h80" stroke="#57b373" stroke-width="2" opacity=".6"/>`;
+  w+=`<text x="44" y="466" font-size="12" fill="#e9f6ec" font-weight="700" letter-spacing="2">RASPBERRY PI</text><text x="58" y="356" font-size="9" fill="#e9f6ec">PIN 1</text><text x="298" y="356" font-size="9" fill="#e9f6ec" opacity=".8" text-anchor="end">NO NOTCH</text>`;
+  s+=world(0,w);
+  s+=box(R(110,380,56,56),0,3,'#3a3f46','#1f2226')+box(R(116,386,44,44),3,6,'#d8dce1','#9aa1aa')+box(R(184,384,34,48),0,3,'#2a2e34','#15181c');
+  s+=box(R(296,340,34,38),0,16,'#d8dce1','#9aa0a8')+box(R(296,388,34,38),0,16,'#d8dce1','#9aa0a8')+box(R(292,436,38,46),0,14,'#d8dce1','#9aa0a8');
+  s+=box(R(56,310,244,28),0,6,'#23272d','#111316');
+  let pw='';for(let c=0;c<20;c++){const x=64+c*12;pw+=`<rect x="${x-2.2}" y="313.8" width="4.4" height="4.4" fill="#e8b84a"/><rect x="${x-2.2}" y="325.8" width="4.4" height="4.4" fill="#e8b84a"/>`+(c===0?`<rect x="${x-4}" y="324" width="8" height="8" fill="none" stroke="#e8b84a" stroke-width="1.4"/>`:'')}
+  s+=world(6,pw);
+  if(effPlug('pi'))s+=box(R(52,304,252,40),6,20,'#2e3238','#16191c')+box(R(52,304,7,40),6,20.4,'#e5534b','#a8322b');
+  else if(STEPS[S.cur].id==='ribbon'&&S.hint&&effPlug('cob'))s+=world(6,`<rect class="pulse-t" x="48" y="300" width="260" height="48" rx="6" fill="none" stroke="#2aa89a" stroke-width="3" stroke-dasharray="7 5"/>`);
+  return s;
+}
+function bbPart(){
+  const cob=effCob();
+  let s=box(R(432,86,316,560),-18,0,'#fbf8f1','#ddd3c1');
+  let w=`<rect x="581" y="92" width="18" height="548" rx="3" fill="#efe6d6"/>`;
+  w+=`<line x1="439" y1="94" x2="439" y2="630" stroke="#388bfd" stroke-width="1.6"/><line x1="475" y1="94" x2="475" y2="630" stroke="#e5534b" stroke-width="1.6"/><line x1="705" y1="94" x2="705" y2="630" stroke="#e5534b" stroke-width="1.6"/><line x1="741" y1="94" x2="741" y2="630" stroke="#388bfd" stroke-width="1.6"/>`;
+  for(const[c,t,col]of[['N','−','#388bfd'],['P','+','#e5534b'],['p','+','#e5534b'],['n','−','#388bfd']])w+=`<text x="${X[c]}" y="642" font-size="12" text-anchor="middle" fill="${col}" font-weight="700">${t}</text>`;
+  for(const c of'abcdefghij')w+=`<text x="${X[c]}" y="641" font-size="8" text-anchor="middle" fill="#9a8c76">${c.toUpperCase()}</text>`;
+  for(let r=1;r<=30;r++){const y=rowY(r)+2.5,hot=r===5||r===6||r===26||r===27;w+=`<text x="487" y="${y}" font-size="6.8" text-anchor="middle" fill="${hot?'#2aa89a':'#9a8c76'}" ${hot?'font-weight="700"':''}>${r}</text><text x="697" y="${y}" font-size="6.8" text-anchor="middle" fill="#9a8c76">${r}</text>`}
+  const hl=new Set();if(S.selHole){const g=grp(S.selHole);for(const h of ALL)if(grp(h)===g)hl.add(h)}
+  for(const h of ALL){const[x,y]=holeXY(h);const r=+h.slice(1);if(cob&&r<=20&&'cdefgh'.includes(h[0]))continue;const on=hl.has(h);
+    w+=on?`<rect x="${x-4.5}" y="${y-4.5}" width="9" height="9" rx="2" fill="#2aa89a"/>`:`<rect x="${x-4}" y="${y-4}" width="8" height="8" rx="1.8" fill="#4b4033" opacity=".5"/>`}
+  if(S.selHole){const[x,y]=holeXY(S.selHole);w+=`<circle cx="${x}" cy="${y}" r="9" fill="none" stroke="#2aa89a" stroke-width="2.2"/>`}
+  const st=STEPS[S.cur];
+  if(S.hint){let t=[];if(st.kind==='wire'){const W=WIRES[st.piece],e=S.ends[st.piece];W.groups.forEach((g,i)=>{if(!e.some(h=>grp(h)===g))t.push(W.pref[i])})}if(st.kind==='led'&&!S.led)t=['e26','e27'];
+    for(const h of t){const[x,y]=holeXY(h);w+=`<circle class="pulse-t" cx="${x}" cy="${y}" r="10" fill="rgba(42,168,154,.18)" stroke="#2aa89a" stroke-width="2.6"/>`}}
+  if(!cob&&st.id==='cobbler')w+=`<path class="pulse-t" d="M470 26h240v58h-56v368h-128v-368h-56z" fill="rgba(42,168,154,.06)" stroke="#2aa89a" stroke-width="2.4" stroke-dasharray="7 5"/>`;
+  s+=world(0,w);
+  for(const w2 of['w1','w2','r1']){const e=effEnds(w2);if(e.length===1){const[x,y]=holeXY(e[0]);s+=world(0,`<circle cx="${x}" cy="${y}" r="10" fill="none" stroke="#2aa89a" stroke-width="2.4" stroke-dasharray="3 3"/>`)}}
+  if(cob)s+=cobPart();
+  return s;
+}
+function cobPart(){
+  let s=box(R(526,80,128,372),0,10,'#2a3f6b','#17243f')+box(R(470,26,240,58),0,10,'#2a3f6b','#17243f');
+  let w=`<text x="590" y="270" font-size="9" text-anchor="middle" fill="#9fb3da" letter-spacing="3" transform="rotate(-90 590 270)" font-weight="700">T-COBBLER PLUS</text>`;
+  const st=STEPS[S.cur].id;
+  for(let r=1;r<=20;r++){const y=rowY(r);w+=`<circle cx="${X.c}" cy="${y}" r="3.8" fill="#e8b84a"/><circle cx="${X.h}" cy="${y}" r="3.8" fill="#e8b84a"/>`;
+    if(S.labels){const hl=(r===5&&st==='ground')||(r===6&&st==='signal');
+      w+=`${hl?`<rect x="${X.c+5}" y="${y-6}" width="34" height="12" rx="3" fill="#2aa89a"/>`:''}<text x="${X.c+7}" y="${y+2.8}" font-size="7.6" font-weight="700" fill="${hl?'#fff':labCol(COB_L[r-1])}">${COB_L[r-1]}</text><text x="${X.h-7}" y="${y+2.8}" font-size="7.6" font-weight="700" text-anchor="end" fill="${labCol(COB_R[r-1])}">${COB_R[r-1]}</text>`}}
+  s+=world(10,w);
+  s+=box(R(486,36,208,38),10,17,'#15181c','#0b0d10');
+  let sw=`<rect x="492" y="42" width="196" height="26" rx="2" fill="#262a30"/>`;for(let c=0;c<20;c++){const x=497+c*10;sw+=`<rect x="${x-1.5}" y="49" width="3" height="3" fill="#e8b84a"/><rect x="${x-1.5}" y="58" width="3" height="3" fill="#e8b84a"/>`}
+  sw+=`<rect x="578" y="35" width="24" height="7" fill="#2a3f6b"/>`;
+  s+=world(17,sw);
+  if(effPlug('cob'))s+=box(R(482,30,216,48),17,32,'#2e3238','#16191c')+box(R(482,30,7,48),17,32.4,'#e5534b','#a8322b')+box(R(580,24,20,8),17,32,'#2e3238','#16191c');
+  else{s+=world(10,`<text x="590" y="33" font-size="7" text-anchor="middle" fill="#9fb3da">NOTCH</text>`);
+    if(STEPS[S.cur].id==='ribbon'&&S.hint)s+=world(17,`<rect class="pulse-t" x="478" y="22" width="224" height="62" rx="6" fill="none" stroke="#2aa89a" stroke-width="3" stroke-dasharray="7 5"/>`)}
+  return s;
+}
+const endPin=(A,B)=>`<line x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" stroke="#b7bcc3" stroke-width="3" stroke-linecap="round"/>`;
+function wirePart(a,b,W){
+  const v=V();const[ax,ay]=holeXY(a),[bx,by]=holeXY(b);const A0=P(ax,ay,0,v),B0=P(bx,by,0,v);
+  const A1=[A0[0],A0[1]-7*v.lift],B1=[B0[0],B0[1]-7*v.lift];const len=Math.hypot(B0[0]-A0[0],B0[1]-A0[1]);
+  const mx=(A1[0]+B1[0])/2,my=(A1[1]+B1[1])/2-(22+len*.32)*v.lift;
+  const d=`M${A1[0].toFixed(1)} ${A1[1].toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${B1[0].toFixed(1)} ${B1[1].toFixed(1)}`;
+  return`<path d="${d}" fill="none" stroke="rgba(60,40,20,.18)" stroke-width="7" stroke-linecap="round" transform="translate(4 8)"/>${endPin(A0,A1)}${endPin(B0,B1)}<path d="${d}" fill="none" stroke="#1f2740" stroke-width="7" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${W.color}" stroke-width="4.8" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${W.hi}" stroke-width="1.4" stroke-linecap="round" transform="translate(-.8 -1.4)" opacity=".8"/>`;
+}
+function resPart(a,b){
+  const v=V();const[ax,ay]=holeXY(a),[bx,by]=holeXY(b);const A0=P(ax,ay,0,v),B0=P(bx,by,0,v);
+  const lA=[A0[0],A0[1]-9*v.lift],lB=[B0[0],B0[1]-9*v.lift];
+  const cx=(lA[0]+lB[0])/2,cy=(lA[1]+lB[1])/2,ang=Math.atan2(lB[1]-lA[1],lB[0]-lA[0])*180/Math.PI,len=Math.hypot(lB[0]-lA[0],lB[1]-lA[1]),bl=Math.max(16,Math.min(30,len-10));
+  return`${endPin(A0,lA)}${endPin(B0,lB)}<line x1="${lA[0].toFixed(1)}" y1="${lA[1].toFixed(1)}" x2="${lB[0].toFixed(1)}" y2="${lB[1].toFixed(1)}" stroke="#b7bcc3" stroke-width="2.4"/><g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${ang.toFixed(1)})"><rect x="${-bl/2}" y="-5.5" width="${bl}" height="11" rx="5" fill="#e9cf9f" stroke="#1f2740" stroke-width="1.2"/>${['#e5534b','#e5534b','#8b4513'].map((c,i)=>`<rect x="${-bl/2+4+i*4.6}" y="-5.5" width="2.5" height="11" fill="${c}"/>`).join('')}<rect x="${bl/2-6.5}" y="-5.5" width="2.5" height="11" fill="#c9a227"/><rect x="${-bl/2+2}" y="-4" width="${bl-4}" height="2.5" rx="1.2" fill="#fff" opacity=".45"/></g>`;
+}
+function ledPart(a,on){
+  const v=V();const[ax,ay]=holeXY(a);const A0=P(ax,ay,0,v),K0=P(ax,ay+18,0,v);
+  const mx=(A0[0]+K0[0])/2+4,base=Math.min(A0[1],K0[1])-16*v.lift-6;const top=base-20;
+  let s='';
+  if(on)s+=`<circle cx="${mx}" cy="${top+4}" r="44" fill="url(#glow)"/>`;
+  s+=`<ellipse cx="${mx+5}" cy="${(A0[1]+K0[1])/2+6}" rx="13" ry="5" fill="rgba(60,40,20,.18)"/>`;
+  s+=`<path d="M${A0[0].toFixed(1)} ${A0[1].toFixed(1)} L${A0[0].toFixed(1)} ${(A0[1]-6).toFixed(1)} L${(mx-3).toFixed(1)} ${base}" fill="none" stroke="#b7bcc3" stroke-width="2.6" stroke-linejoin="round"/><path d="M${K0[0].toFixed(1)} ${K0[1].toFixed(1)} L${K0[0].toFixed(1)} ${(K0[1]-4).toFixed(1)} L${(mx+3).toFixed(1)} ${base}" fill="none" stroke="#b7bcc3" stroke-width="2.6" stroke-linejoin="round"/>`;
+  s+=`<ellipse cx="${mx}" cy="${base}" rx="11" ry="4" fill="${on?'#d9443c':'#a8322b'}"/><path d="M${mx-9} ${base} v-20 a9 9 0 0 1 18 0 v20 z" fill="url(${on?'#ledOn':'#ledOff'})" stroke="#1f2740" stroke-width="1.3"/><ellipse cx="${mx}" cy="${base}" rx="9" ry="3" fill="${on?'#ff7a70':'#c43c33'}"/><path d="M${mx-5} ${base-4} v-15 a5 5 0 0 1 3 -4" stroke="#fff" stroke-width="2.4" fill="none" opacity=".55" stroke-linecap="round"/>`;
+  s+=`<text x="${(A0[0]-12).toFixed(1)}" y="${(A0[1]-4).toFixed(1)}" font-size="11" font-weight="700" fill="#2aa89a">+</text>`;
+  return s;
+}
+function cablePart(){
+  const v=V();const pc=effPlug('cob'),pp=effPlug('pi');if(!pc)return'';
+  const S2=P(590,54,32,v);
+  if(!pp){return`<path d="M${S2[0]} ${S2[1]} C${S2[0]} ${S2[1]-60} ${S2[0]-60} ${S2[1]-70} ${S2[0]-130} ${S2[1]-50}" fill="none" stroke="#a9adb3" stroke-width="34" stroke-linecap="round"/><path d="M${S2[0]} ${S2[1]} C${S2[0]} ${S2[1]-60} ${S2[0]-60} ${S2[1]-70} ${S2[0]-130} ${S2[1]-50}" fill="none" stroke="#d3d6da" stroke-width="30" stroke-linecap="round"/>`}
+  const S1=P(178,324,20,v);const up=150;const d=`M${S1[0].toFixed(1)} ${S1[1].toFixed(1)} C${S1[0].toFixed(1)} ${(S1[1]-up).toFixed(1)} ${S2[0].toFixed(1)} ${(S2[1]-up).toFixed(1)} ${S2[0].toFixed(1)} ${S2[1].toFixed(1)}`;
+  return`<path d="${d}" fill="none" stroke="rgba(60,40,20,.14)" stroke-width="36" transform="translate(10 26)"/><path d="${d}" fill="none" stroke="#1f2740" stroke-width="39"/><path d="${d}" fill="none" stroke="#d3d6da" stroke-width="34"/><path d="${d}" fill="none" stroke="#c3c7cc" stroke-width="18"/><path d="${d}" fill="none" stroke="#dcdfe3" stroke-width="10"/>`;
+}
+
+const PART={
+ pi:['RASPBERRY PI','Runs your Python code. Its 40-pin GPIO header switches pin 17 on and off to blink the LED.'],
+ gpio:['GPIO HEADER','40 pins with no notch, so the ribbon cable could go on either way. The square pad marks pin 1.'],
+ bb:['BREADBOARD','Holes in the same row (A–E, or F–J) are joined underneath. The long rails down each side are joined top to bottom.'],
+ cob:['T-COBBLER','Copies all 40 Pi pins onto the breadboard, with a printed label next to each row.'],
+ cable:['RIBBON CABLE','40 wires side by side. The red stripe is wire 1 and must sit on pin 1 at both ends.'],
+ w1:['GND WIRE','Joins row 5 (GND on the cobbler) to the + rail, so the whole rail is ground.'],
+ w2:['GPIO17 WIRE','Carries the signal from GPIO17 (row 6) down to row 26, where the LED is.'],
+ r1:['RESISTOR','220 Ω, red-red-brown. Limits the current so the LED and the pin stay safe.'],
+ led:['LED','Long leg (+) in row 26 from GPIO17, short leg (−) in row 27 towards ground.']
+};
+function labelsSVG(v){
+  if(!S.plabels)return'';
+  const L=[];const add=(id,p)=>L.push([id,p]);
+  add('pi',P(150,470,0,v));add('gpio',P(250,324,6,v));add('bb',P(700,600,0,v));
+  if(effCob())add('cob',P(640,120,10,v));
+  if(effPlug('cob')&&effPlug('pi')){const a=P(178,324,20,v),b=P(590,54,32,v);add('cable',[(a[0]+b[0])/2,Math.min(a[1],b[1])-118])}
+  for(const w of['w1','w2','r1']){const e=effEnds(w);if(e.length===2){const a=P(...holeXY(e[0]),0,v),b=P(...holeXY(e[1]),0,v);add(w,[(a[0]+b[0])/2,(a[1]+b[1])/2-(w==='r1'?9:24)])}}
+  const l=effLed();if(l){const p=P(...holeXY(l),0,v);add('led',[p[0]+6,p[1]-34])}
+  const vb=viewBox();const mx=vb[0]+vb[2]/2;const vw=($('#viewer')&&$('#viewer').clientWidth)||640;const vh=vw*(window.innerWidth<=640?1.05:.75);const sc=Math.max(vb[2]/vw,vb[3]/vh)*.95;
+  return L.map(([id,[x,y]])=>{const t=PART[id][0];const fs=13*sc,w=(t.length*7.6+26)*sc,h=26*sc;const right=x>=mx;const gap=14*sc;
+    let rx=right?x+gap:x-gap-w;if(rx+w>vb[0]+vb[2]-4*sc)rx=x-gap-w;if(rx<vb[0]+4*sc)rx=x+gap;const ry=y-h/2;
+    return`<g class="lab" data-part="${id}"><rect x="${rx.toFixed(1)}" y="${ry.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${7*sc}" fill="#fffaf1" stroke="#d9c9b0" stroke-width="${1.5*sc}"/><text x="${(rx+w/2).toFixed(1)}" y="${(y+fs*.36).toFixed(1)}" font-size="${fs.toFixed(1)}" text-anchor="middle" fill="#26304c">${t}</text><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${9.5*sc}" fill="none" stroke="#2aa89a" stroke-width="${1.4*sc}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${7*sc}" fill="#2aa89a" stroke="#fff" stroke-width="${3*sc}"/></g>`}).join('');
+}
+function viewBox(){
+  const st=STEPS[S.cur];const focus=window.innerWidth<640&&['wire','led'].includes(st.kind);
+  const rects=focus?[[432,86,316,560]]:[[24,300,296,196],[432,86,316,560],[470,26,240,58]];
+  const v=V();const xs=[],ys=[];
+  for(const[x,y,w,d]of rects)for(const[px,py]of R(x,y,w,d))for(const z of[-18,10]){const p=P(px,py,z,v);xs.push(p[0]);ys.push(p[1])}
+  if(!focus&&(effPlug('cob')&&effPlug('pi'))){const a=P(178,324,20,v),b=P(590,54,32,v);ys.push(Math.min(a[1],b[1])-120)}
+  const pad=26;const x0=Math.min(...xs)-pad,x1=Math.max(...xs)+pad,y0=Math.min(...ys)-pad,y1=Math.max(...ys)+pad;
+  const w=(x1-x0)/S.zoom,h=(y1-y0)/S.zoom,cx=(x0+x1)/2+S.panX,cy=(y0+y1)/2+S.panY;
+  return[cx-w/2,cy-h/2,w,h];
+}
+function boardSVG(){
+  const v=V();const vb=viewBox();
+  let s=`<svg id="board" viewBox="${vb.map(n=>n.toFixed(1)).join(' ')}" role="img" aria-label="Raspberry Pi, T-Cobbler and breadboard on a table"><defs><radialGradient id="glow"><stop offset="0" stop-color="#ff5a50" stop-opacity=".9"/><stop offset=".4" stop-color="#ff7a6e" stop-opacity=".35"/><stop offset="1" stop-color="#ff7a6e" stop-opacity="0"/></radialGradient><linearGradient id="ledOff" x1="0" x2="1"><stop offset="0" stop-color="#d24a40"/><stop offset=".55" stop-color="#e5534b"/><stop offset="1" stop-color="#9e2f28"/></linearGradient><linearGradient id="ledOn" x1="0" x2="1"><stop offset="0" stop-color="#ff8a80"/><stop offset=".5" stop-color="#ffd2cc"/><stop offset="1" stop-color="#ff5a50"/></linearGradient><filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter></defs>`;
+  // table shadows
+  const sh=(q,z)=>`<polygon points="${pts(q.map(p=>P(p[0],p[1],z,v)))}" />`;
+  s+=`<g fill="rgba(70,45,20,.22)" filter="url(#soft)" transform="translate(12 18)">${sh(R(24,300,296,196),-9)}${sh(R(432,86,316,560),-18)}</g>`;
+  const piFirst=P(172,398,0,v)[1]<P(590,366,0,v)[1];
+  s+=piFirst?piPart()+bbPart():bbPart()+piPart();
+  // standing parts, drawn back to front
+  const parts=[];
+  for(const w of['w1','w2','r1']){const e=effEnds(w);if(e.length===2){const y=Math.max(P(...holeXY(e[0]),0,v)[1],P(...holeXY(e[1]),0,v)[1]);parts.push([y,WIRES[w].res?resPart(e[0],e[1]):wirePart(e[0],e[1],WIRES[w])])}}
+  const l=effLed();if(l)parts.push([P(...holeXY(l),0,v)[1]+20,ledPart(l,S.ledOn)]);
+  parts.sort((a,b)=>a[0]-b[0]);s+=parts.map(p=>p[1]).join('');
+  s+=cablePart();
+  s+=labelsSVG(v);
+  s+=`<line id="rubber" x1="0" y1="0" x2="0" y2="0" stroke="#2aa89a" stroke-width="3" stroke-dasharray="6 4" stroke-linecap="round" visibility="hidden"/><circle id="snap" r="9" fill="rgba(42,168,154,.15)" stroke="#2aa89a" stroke-width="2.5" visibility="hidden"/>`;
+  return s+'</svg>';
+}
+
+/* ---------- scene ---------- */
+function renderScene(){
+  const st=STEPS[S.cur];
+  $('#vtag').textContent=`STEP ${S.cur+1} · ${st.title.toUpperCase()}`;
+  const isKit=st.kind==='kit';$('#vhint').querySelector('.long').style.display=isKit?'none':'';$('#tools').style.display=isKit?'none':'';
+  if(isKit){const k=effKit();const need=KIT.filter(x=>x.need);
+    $('#scene').innerHTML=`<div class="kitscene"><div class="kitbox" id="kitbox"><h4>YOUR KIT · ${k.size}/6</h4><div class="kitgrid">${need.map(x=>k.has(x.id)?`<div class="slot full">${ICON[x.icon]}<span>${esc(x.name)}</span></div>`:`<div class="slot">Drop a part here</div>`).join('')}</div></div><div class="soft">SOFTWARE <span class="chip">Python 3</span><span class="chip">VS Code + Python extension</span></div></div>`;return}
+  $('#scene').innerHTML=boardSVG();
+}
+function redrawBoard(){const b=$('#board');if(!b)return;const t=document.createElement('div');t.innerHTML=boardSVG();b.replaceWith(t.firstChild)}
+
+/* ---------- tray ---------- */
+function pieceHTML(id,icon,label,small,flipKey,cls){return`<div class="piece ${cls||''} ${S.armed===id?'armed':''}" data-piece="${id}"><span class="ic">${icon}</span><span class="t">${esc(label)}${small?`<small>${small}</small>`:''}</span>${flipKey?`<button class="flip" data-flip="${flipKey}">⟲ Flip</button>`:''}</div>`}
+function plugIcon(kind,flip){return`<svg viewBox="0 0 48 48"><g transform="${flip?'rotate(180 24 24)':''}"><path d="M24 22 L24 2" stroke="#c9ccd1" stroke-width="12"/><rect x="4" y="22" width="40" height="16" rx="2" fill="#2e3238"/><rect x="4" y="22" width="5" height="16" fill="#e5534b"/>${kind==='cob'?'<rect x="20" y="17" width="8" height="5" fill="#2e3238"/>':''}</g></svg>`}
+function renderTray(){
+  const st=STEPS[S.cur];let h='';$('#trayH').style.display='';$('#tray').style.display='';
+  if(st.kind==='kit'){const k=effKit();h=SHELF.filter(id=>!k.has(id)).map(id=>{const x=KIT.find(q=>q.id===id);return pieceHTML(id,ICON[x.icon],x.name)}).join('')}
+  else if(st.kind==='cobbler')h=effCob()?'<span class="empty">The T-Cobbler is in place.</span>':pieceHTML('cobbler',ICON.cobbler,'T-Cobbler Plus','straddle the centre gap');
+  else if(st.kind==='ribbon'){if(!effPlug('cob'))h+=pieceHTML('plugCob',plugIcon('cob',S.flip.cob),'Cobbler end',S.flip.cob?'key facing down':'key facing up','cob');
+    if(!effPlug('pi'))h+=pieceHTML('plugPi',plugIcon('pi',S.flip.pi),'Pi end',S.flip.pi?'stripe on the right':'stripe on the left','pi');if(!h)h='<span class="empty">Both ends are connected.</span>'}
+  else if(st.kind==='wire'){const W=WIRES[st.piece],e=effEnds(st.piece);h=e.length===2?`<span class="empty">${W.name} is in place.</span>`:pieceHTML(st.piece,ICON[W.icon],W.name,e.length?'End 2: drag the other end':'End 1: drag one end')}
+  else if(st.kind==='led')h=effLed()?'<span class="empty">The LED is in.</span>':pieceHTML('led',ICON.led,'LED','long leg (+) goes in row 26');
+  else if(st.kind==='term')h=before('python')?'<span class="empty">Python 3 is ready.</span>':['python --version','python3 --version','code --version'].map(c=>pieceHTML(c,ICON.term,'$ '+c,'','','mono')).join('');
+  else{$('#trayH').style.display='none';$('#tray').style.display='none'}
+  $('#tray').innerHTML=h;
+}
+
+/* ---------- try it yourself ---------- */
+function hl(line){
+  const KW=/^(from|import|while|for|in|if|else|True|False|None|as)$/;let o='',re=/(#.*$)|("[^"]*")|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)(?=\s*\()|([A-Za-z_]\w*)|([^\w#"]+)/g,m;
+  while((m=re.exec(line))){if(m[1])o+=`<span class="cm">${esc(m[1])}</span>`;else if(m[2])o+=`<span class="str">${esc(m[2])}</span>`;else if(m[3])o+=`<span class="num">${m[3]}</span>`;else if(m[4])o+=KW.test(m[4])?`<span class="kw">${m[4]}</span>`:`<span class="fn">${m[4]}</span>`;else if(m[5])o+=KW.test(m[5])?`<span class="kw">${m[5]}</span>`:esc(m[5]);else o+=esc(m[6]||'')}
+  return o;
+}
+const clHTML=(id,inFile,bad)=>`<div class="cl ${bad?'bad':''}" data-line="${id}" style="${inFile?`padding-left:${10+LINES[id].ind*26}px`:''}"><span>${hl(LINES[id].t)}</span></div>`;
+function termText(){
+  let t=S.term.length?S.term.join('\n')+'\n':'<span class="dim">Welcome to Raspberry Pi OS.</span>\n';
+  if(S.runLog.length)t+=`<span class="pr">pi@raspberrypi:~/blink $</span> python3 led.py\n`+S.runLog.slice(-40).join('\n')+'\n';
+  if(!S.running)t+=`<span class="pr">pi@raspberrypi:~ $</span> ▍`;
+  return t;
+}
+function renderTry(){
+  const st=STEPS[S.cur];const ok=codeDone();let code;
+  if(st.kind==='code'&&!ok)code=`<div class="parsons"><div><h4>Lines (${S.bank.length})</h4><div class="bank" id="bank">${S.bank.map(id=>clHTML(id,false)).join('')||'<div class="ph" style="color:var(--soft);padding:10px">All lines used.</div>'}</div></div><div><h4>led.py</h4><div class="file" id="file">${S.file.map((id,i)=>clHTML(id,true,i===S.bad)).join('')||'<div class="ph">Tap a line to add it here</div>'}</div></div></div><div class="pbtns"><button class="btn navy" id="checkCode">Check</button><button class="btn" id="resetCode">Reset lines</button></div>`;
+  else if(ok)code=`<pre class="codebox">${CODE_TXT.split('\n').map(l=>`<span class="l">${hl(l)||' '}</span>`).join('')}</pre>`;
+  else code=`<div class="codebox"><div class="ph">led.py is empty for now. You'll write it in step 9.</div></div>`;
+  const termStep=st.kind==='term'&&!before('python');
+  $('#try').innerHTML=`<div class="try-h"><h3>Try it yourself</h3><button class="btn sq" id="copyCode" ${ok?'':'disabled'} title="Copy led.py" aria-label="Copy led.py"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button><button class="btn navy sq" id="runBtn" ${ok&&!S.running?'':'disabled'} title="${ok?'Run led.py':'Write led.py first (step 9)'}" aria-label="Run"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5l13 7.5-13 7.5z"/></svg></button></div>${code}
+  <div class="mon" id="mon"><div class="mon-h"><b>Terminal</b><span class="st ${S.running?'on':''}" id="monSt">${S.running?'Running · '+S.blinks+' blinks':'Stopped'}</span><span class="sp"></span><button class="btn" id="ctrlC" style="height:38px">Ctrl+C</button></div><pre class="term" id="termOut">${termText()}</pre>${termStep?'<div class="dropline">Drop a command here</div>':''}</div>
+  <div class="chainh"><b>Circuit path</b><span class="cstat" id="cstat"></span></div><div class="chain" id="chain"></div>`;
+  renderChain();
+}
+function updateTerm(){const o=$('#termOut');if(!o)return;o.innerHTML=termText();o.scrollTop=o.scrollHeight;const m=$('#monSt');if(m){m.textContent=S.running?'Running · '+S.blinks+' blinks':'Stopped';m.classList.toggle('on',S.running)}const r=$('#runBtn');if(r)r.disabled=!codeDone()||S.running}
+
+/* ---------- drops ---------- */
+function handleDrop(piece,pt){
+  if(piece==='cobbler'){if(pt.x>430&&pt.x<770&&pt.y>-20&&pt.y<520){S.cobbler=true;S.armed=null;complete('cobbler')}else say('warn','Not there','Line the cobbler up at the top of the breadboard, across the centre gap.');return}
+  if(piece==='plugCob'){if(!(pt.x>430&&pt.x<750&&pt.y>-40&&pt.y<140)){say('warn','Wrong socket','The cobbler end goes into the black socket on the T-Cobbler.');return}
+    if(S.flip.cob){say('warn','It won\'t go in','The key on the plug doesn\'t line up with the notch at the top of the socket. Press Flip and try again.');return}
+    S.plug.cob=true;S.armed=null;say('ok','Cobbler end in','The key sits in the notch. Now plug the other end into the Pi.');renderAll();return}
+  if(piece==='plugPi'){if(!effPlug('cob')){say('warn','Cobbler end first','The Pi\'s header has no notch to guide you, so connect the cobbler end first and follow the cable to the Pi.');return}
+    if(!(pt.x>20&&pt.x<340&&pt.y>260&&pt.y<400)){say('warn','Wrong place','The Pi end goes on the 40-pin GPIO header along the top of the Pi.');return}
+    if(S.flip.pi){say('warn','Stop: that\'s backwards','The red stripe would land on pin 40, not pin 1. The cable would twist, and 5 V could reach pins that can\'t take it. Press Flip.',8000);return}
+    S.plug.pi=true;S.armed=null;complete('ribbon');return}
+  if(WIRES[piece])return wireDrop(piece,pt);
+  if(piece==='led')return ledDrop(pt);
+}
+function wireDrop(w,pt){
+  const W=WIRES[w],e=S.ends[w];if(e.length>=2)return;
+  const h=nearest(pt,true);if(!h){say('warn','No free hole there','Drop the end right onto an empty hole. Holes under the cobbler are already taken.');return}
+  const g=grp(h),need=W.groups.filter(x=>!e.some(q=>grp(q)===x));
+  if(!need.includes(g)){say('warn','Not quite',`That's ${holeName(h)}. This end needs to go in ${need.map(groupName).join(' or ')}.`);return}
+  e.push(h);const pref=W.pref[W.groups.indexOf(g)];
+  const note=(h!==pref&&!'NPpn'.includes(h[0]))?` That works too: ${holeName(h)} is joined to ${holeName(pref)}, which is the hole the guide uses.`:'';
+  if(e.length===2){S.armed=null;complete(W.step,note)}else{say('ok','First end in',`Now place the other end in ${groupName(need.find(x=>x!==g))}.${note}`);renderAll()}
+}
+function ledDrop(pt){
+  const h=nearest(pt,true);if(!h){say('warn','No free hole there','Drop the LED onto an empty hole in row 26.');return}
+  const c=h[0],r=+h.slice(1);
+  if(!'abcde'.includes(c)){say('warn','Wrong side','Use columns A–E on the left, where your wire and resistor are.');return}
+  if(r===27){say('warn','Flip it round','The long leg (+) goes in row 26, joined to GPIO17. The short leg goes in row 27, joined to the resistor.');return}
+  if(r!==26){say('warn','Wrong row',`The LED sits across rows 26 and 27. You dropped it on row ${r}.`);return}
+  if(occupied().has(c+'27')){say('warn','Hole taken',`Row 27, column ${c.toUpperCase()} is already used. Pick a column where both holes are free.`);return}
+  S.led=h;S.armed=null;complete('led',h!=='e26'?` Column ${c.toUpperCase()} works just as well as E.`:'');
+}
+function kitDrop(id){
+  const x=KIT.find(q=>q.id===id);if(!x)return;S.armed=null;
+  if(!x.need){say('warn','Not needed',x.why,7000);renderTray();return}
+  S.kit.add(id);const left=6-S.kit.size;if(!left)complete('kit');else{say('ok',`${x.name} added`,`${x.d} ${left} to go.`);renderAll()}
+}
+function runCmd(cmd){
+  if(before('python'))return;S.armed=null;S.term.push(`<span class="pr">pi@raspberrypi:~ $</span> ${esc(cmd)}`);
+  if(cmd==='python --version'){S.term.push('<span class="er">bash: python: command not found</span>');say('warn','Not found','On Raspberry Pi OS, <code>python</code> often isn\'t set up. Try the command that names Python 3 directly.');renderAll()}
+  else if(cmd==='code --version'){S.term.push('1.95.3\n<span class="dim">arm64</span>');say('warn','That\'s VS Code','Good to know VS Code is installed, but it tells you nothing about Python.');renderAll()}
+  else{S.term.push('Python 3.11.2');complete('python')}
+}
+function complete(id,extra){S.done.add(id);store.set('blink-done',[...S.done]);const st=STEPS.find(s=>s.id===id);say('ok',st.doneT,st.doneMsg+(extra||''),7000);renderAll()}
+
+/* ---------- code ---------- */
+function moveLine(id,toFile,idx){
+  S.bank=S.bank.filter(x=>x!==id);S.file=S.file.filter(x=>x!==id);S.bad=-1;
+  if(toFile){if(idx==null||idx>S.file.length)idx=S.file.length;S.file.splice(idx,0,id)}else S.bank.push(id);
+  renderTry();
+}
+const HINTS={imp1:'Imports go at the very top.',imp2:'Imports go at the very top.',mk:'Create the LED after the imports and before the loop.',wh:'Start the loop once the LED is set up.',on:'Inside the loop, turn the LED on first.',pon:'After switching it on, print a message.',s1:'Wait half a second before switching off.',off:'Then turn the LED off.',poff:'Print a message after switching off.',s2:'Finish the loop with another half-second wait.'};
+function checkCode(){
+  const f=S.file;const trap=f.findIndex(id=>LINES[id].trap);
+  if(trap>-1){S.bad=trap;renderTry();say('warn',`Line ${trap+1} is a trap`,LINES[f[trap]].trap,8000);return}
+  const want=SOLN.map(id=>LINES[id].t),got=f.map(id=>LINES[id].t);
+  if(got[0]===want[1]&&got[1]===want[0]){got[0]=want[0];got[1]=want[1]}
+  for(let i=0;i<want.length;i++)if(got[i]!==want[i]){if(i>=got.length){say('warn','Not finished',`led.py has ${got.length} of the 10 lines it needs. Keep going.`);return}S.bad=i;renderTry();say('warn',`Check line ${i+1}`,HINTS[SOLN[i]]);return}
+  S.codeOK=true;complete('code');
+}
+
+/* ---------- run ---------- */
+let runTimer=null;
+function startRun(){if(S.running||!codeDone())return;S.running=true;S.blinks=0;S.runLog=[];let on=false;
+  const tick=()=>{on=!on;S.ledOn=on;if(on){S.blinks++;if(S.blinks<=2&&STEPS[S.cur].id==='run')renderLesson()}S.runLog.push(on?'LED ON':'LED OFF');redrawBoard();updateTerm()};tick();runTimer=setInterval(tick,500);updateTerm()}
+function stopRun(){clearInterval(runTimer);runTimer=null;S.running=false;S.ledOn=false}
+function ctrlC(){
+  if(!S.running){say('warn','Nothing to stop','Press Run first, then stop it with Ctrl+C.');return}
+  const n=S.blinks;stopRun();S.runLog.push('^CTraceback (most recent call last):\n  File "/home/pi/blink/led.py", line 12, in &lt;module&gt;\n    sleep(0.5)\n<span class="er">KeyboardInterrupt</span>');
+  redrawBoard();updateTerm();
+  if(n>=2)complete('run');else say('warn','Stopped early','It stopped fine, but let it blink a couple of times first so you can see it working.');
+}
+
+/* ---------- drag, tap, pan ---------- */
+let drag=null,pan=null;
+function toWorld(cx,cy){const svg=$('#board');if(!svg)return null;const r=svg.getBoundingClientRect();if(cx<r.left||cx>r.right||cy<r.top||cy>r.bottom)return null;const p=svg.createSVGPoint();p.x=cx;p.y=cy;const q=p.matrixTransform(svg.getScreenCTM().inverse());return{...unP(q.x,q.y),sx:q.x,sy:q.y}}
+const inside=(el,x,y)=>{if(!el)return false;const r=el.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom};
+document.addEventListener('pointerdown',e=>{
+  if(e.target.closest('[data-flip]'))return;
+  const el=e.target.closest('[data-piece],[data-line]');
+  if(el){if(el.dataset.line&&codeDone())return;e.preventDefault();drag={el,piece:el.dataset.piece,line:el.dataset.line,x0:e.clientX,y0:e.clientY,ghost:null};return}
+  const svg=e.target.closest('#board');
+  if(svg){const vb=svg.getAttribute('viewBox').split(' ').map(Number);pan={x0:e.clientX,y0:e.clientY,px:S.panX,py:S.panY,moved:false,scale:Math.max(vb[2]/svg.clientWidth,vb[3]/svg.clientHeight)};try{svg.setPointerCapture(e.pointerId)}catch(_){}}
+});
+window.addEventListener('pointermove',e=>{
+  if(pan){const dx=e.clientX-pan.x0,dy=e.clientY-pan.y0;if(!pan.moved&&Math.hypot(dx,dy)<6)return;pan.moved=true;S.panX=pan.px-dx*pan.scale;S.panY=pan.py-dy*pan.scale;const b=$('#board');if(b){b.classList.add('panning');b.setAttribute('viewBox',viewBox().map(n=>n.toFixed(1)).join(' '))}return}
+  if(!drag)return;
+  if(!drag.ghost){if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<7)return;const g=drag.el.cloneNode(true);g.classList.add('ghost');g.style.width=drag.el.offsetWidth+'px';document.body.appendChild(g);drag.ghost=g;drag.el.style.opacity=.35}
+  e.preventDefault();drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
+  const st=STEPS[S.cur];
+  if(drag.piece&&(st.kind==='wire'||st.kind==='led')){const pt=toWorld(e.clientX,e.clientY);const sn=$('#snap'),rb=$('#rubber');if(!sn)return;
+    const h=pt&&nearest(pt,true);if(h){const p=P(...holeXY(h),0);sn.setAttribute('cx',p[0]);sn.setAttribute('cy',p[1]);sn.setAttribute('visibility','visible')}else sn.setAttribute('visibility','hidden');
+    const e1=WIRES[drag.piece]&&S.ends[drag.piece][0];if(e1&&pt){const p=P(...holeXY(e1),0);rb.setAttribute('x1',p[0]);rb.setAttribute('y1',p[1]);rb.setAttribute('x2',pt.sx);rb.setAttribute('y2',pt.sy);rb.setAttribute('visibility','visible')}else rb.setAttribute('visibility','hidden')}
+  if(st.kind==='kit')$('#kitbox')?.classList.toggle('hot',inside($('#kitbox'),e.clientX,e.clientY));
+  if(st.kind==='term')$('#mon')?.classList.toggle('hot',inside($('#mon'),e.clientX,e.clientY));
+  if(drag.line){$('#file')?.classList.toggle('hot',inside($('#file'),e.clientX,e.clientY));$('#bank')?.classList.toggle('hot',inside($('#bank'),e.clientX,e.clientY))}
+},{passive:false});
+function endDrag(){if(!drag)return;drag.el.style.opacity='';if(drag.ghost)drag.ghost.remove();for(const id of['#kitbox','#mon','#file','#bank'])$(id)?.classList.remove('hot');$('#snap')?.setAttribute('visibility','hidden');$('#rubber')?.setAttribute('visibility','hidden')}
+window.addEventListener('pointercancel',()=>{endDrag();drag=null;pan=null});
+window.addEventListener('pointerup',e=>{
+  if(pan){const p=pan;pan=null;$('#board')?.classList.remove('panning');if(!p.moved)boardTap(e.clientX,e.clientY);return}
+  if(!drag)return;const d=drag;endDrag();drag=null;
+  const st=STEPS[S.cur],x=e.clientX,y=e.clientY;
+  if(!d.ghost){
+    if(d.line){moveLine(d.line,!S.file.includes(d.line));return}
+    if(st.kind==='kit'){kitDrop(d.piece);return}
+    if(st.kind==='term'){runCmd(d.piece);return}
+    S.armed=S.armed===d.piece?null:d.piece;renderTray();
+    if(S.armed)say('info',st.kind==='ribbon'?'Plug picked up':'Part picked up',st.kind==='ribbon'?'Now tap its socket on the board.':'Now tap the hole where it should go.',4000);
+    return}
+  if(d.line){const f=$('#file');if(inside(f,x,y)){const kids=[...f.querySelectorAll('.cl')].filter(k=>k.dataset.line!==d.line);let idx=kids.length;for(let i=0;i<kids.length;i++){const r=kids[i].getBoundingClientRect();if(y<r.top+r.height/2){idx=i;break}}moveLine(d.line,true,idx)}else if(inside($('#bank'),x,y))moveLine(d.line,false);return}
+  if(st.kind==='kit'){if(inside($('#kitbox'),x,y))kitDrop(d.piece);else say('warn','Missed','Drop the part inside your kit.');return}
+  if(st.kind==='term'){if(inside($('#mon'),x,y))runCmd(d.piece);return}
+  const pt=toWorld(x,y);if(pt)handleDrop(d.piece,pt);
+});
+function boardTap(cx,cy){
+  const el=document.elementFromPoint(cx,cy);const lab=el&&el.closest&&el.closest('.lab');
+  if(lab&&!S.armed){const p=PART[lab.dataset.part];say('info',p[0],p[1]);return}
+  const pt=toWorld(cx,cy);if(!pt)return;
+  if(S.armed){handleDrop(S.armed,pt);if(S.armed)renderTray();return}
+  const h=nearest(pt,false);if(!h){if(S.selHole){S.selHole=null;redrawBoard()}return}
+  S.selHole=S.selHole===h?null:h;redrawBoard();if(S.selHole)say('info',holeName(h).replace(/^./,c=>c.toUpperCase()),holeInfo(h));
+}
+function holeInfo(h){
+  const c=h[0],r=+h.slice(1);
+  if('NPpn'.includes(c))return'The whole rail is one strip of metal, so every hole down it is connected.';
+  const left='abcde'.includes(c);let s=`Joined to the other holes in row ${r}, columns ${left?'A–E':'F–J'}. Not joined across the centre gap.`;
+  if(effCob()&&r<=20)s+=` This row lines up with <b>${pretty((left?COB_L:COB_R)[r-1])}</b> on the T-Cobbler.`;
+  return s;
+}
+document.addEventListener('wheel',e=>{if(!e.target.closest('#board'))return;e.preventDefault();S.zoom=Math.max(.6,Math.min(3.5,S.zoom*(e.deltaY<0?1.12:1/1.12)));const b=$('#board');if(b)b.setAttribute('viewBox',viewBox().map(n=>n.toFixed(1)).join(' '))},{passive:false});
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('input,textarea'))return;const k=e.key.toLowerCase();
+  if(k==='escape'){closeSheet();S.armed=null;renderTray();return}
+  if(!$('#board'))return;const step=40/S.zoom;
+  if(k==='w')S.panY-=step;else if(k==='s')S.panY+=step;else if(k==='a')S.panX-=step;else if(k==='d')S.panX+=step;
+  else if(k==='q')S.rot-=15;else if(k==='e')S.rot+=15;else return;
+  redrawBoard();
+});
+$('#scene').addEventListener('dragstart',e=>e.preventDefault());
+$('#tray').addEventListener('click',e=>{const f=e.target.closest('[data-flip]');if(!f)return;S.flip[f.dataset.flip]=!S.flip[f.dataset.flip];renderTray()});
+$('#try').addEventListener('click',e=>{
+  if(e.target.closest('#checkCode'))checkCode();
+  if(e.target.closest('#resetCode')){S.bank=BANK0.slice();S.file=[];S.bad=-1;renderTry()}
+  if(e.target.closest('#copyCode')){navigator.clipboard.writeText(CODE_TXT).then(()=>say('ok','Copied','led.py is on your clipboard. Paste it into VS Code on your Pi.'),()=>say('warn','Copy blocked','Your browser blocked copying. Select the code and copy it by hand.'))}
+  if(e.target.closest('#runBtn'))startRun();
+  if(e.target.closest('#ctrlC'))ctrlC();
+});
+
+/* ---------- lesson ---------- */
+const FICON={kit:'<path d="M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M3 4h18v4H3z"/>',hole:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h.01M15 9h.01M9 15h.01M15 15h.01"/>',plug:'<path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0z"/><path d="M12 18v4"/>',led:'<path d="M8 14V9a4 4 0 0 1 8 0v5z"/><path d="M7 14h10M10 14v7M14 14v5"/>',term:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/>',code:'<path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/>',run:'<path d="M7 4.5l12 7.5-12 7.5z"/>',chip:'<rect x="7" y="7" width="10" height="10" rx="1"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>',check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>'};
+const KIND_ICON={kit:'kit',cobbler:'chip',ribbon:'plug',wire:'hole',led:'led',term:'term',code:'code',run:'run'};
+function tasks(st){
+  const all=S.done.has(st.id);const T=(l,d)=>[l,all||!!d];
+  if(st.kind==='kit'){const k=effKit();return KIT.filter(x=>x.need).map(x=>T(x.name,k.has(x.id)))}
+  if(st.kind==='cobbler')return[T('Place the T-Cobbler across the centre gap, at the top',effCob())];
+  if(st.kind==='ribbon')return[T('Flip the cobbler plug so its key faces the notch',!S.flip.cob||effPlug('cob')),T('Plug in the cobbler end',effPlug('cob')),T('Flip the Pi plug so the red stripe is at pin 1',!S.flip.pi||effPlug('pi')),T('Plug in the Pi end',effPlug('pi'))];
+  if(st.kind==='wire'){const W=WIRES[st.piece],e=effEnds(st.piece);return W.groups.map((g,i)=>T(`One end in ${holeName(W.pref[i])}`,e.some(h=>grp(h)===g)))}
+  if(st.kind==='led'){const l=effLed();return[T('Long leg (+) in row 26',l),T('Short leg (−) in row 27',l)]}
+  if(st.kind==='term')return[T('Run the command that checks Python 3',before('python'))];
+  if(st.kind==='code')return[T('All 10 lines in the right order',codeDone()),T('No trap lines left in the file',codeDone())];
+  if(st.kind==='run')return[T('Start the program',S.blinks>0),T('See the LED blink a few times',S.blinks>=2),T('Stop it with Ctrl+C',false)];
+}
+function pinTable(){return`<div class="pinscroll"><table><thead><tr><th>Row</th><th>Left (A–E)</th><th>Right (F–J)</th></tr></thead><tbody>${COB_L.map((l,i)=>`<tr data-row="${i+1}" class="${i===4||i===5?'hl':''}"><td>${i+1}</td><td><span class="dot" style="background:${dotCol(l)}"></span>${pretty(l)}</td><td><span class="dot" style="background:${dotCol(COB_R[i])}"></span>${pretty(COB_R[i])}</td></tr>`).join('')}</tbody></table></div><p class="lead" style="font-size:16px;margin:12px 0 0">Rows 5 (GND) and 6 (GPIO17) are the two this project uses. Tap a row to find it on the board. Labels assume a T-Cobbler Plus with its socket at the top.</p>`}
+const fsvg=k=>`<svg viewBox="0 0 24 24">${FICON[k]}</svg>`;
+function renderLesson(){
+  const st=STEPS[S.cur],i=S.cur,done=S.done.has(st.id);let body='';
+  if(S.tab==='task')body=`<div class="kicker">Step ${i+1} of ${STEPS.length}</div><h2>${esc(st.title)}</h2><p class="lead">${st.task}</p><div class="feat">${tasks(st).map(([l,d])=>`<div class="r ${d?'ok':''}"><span class="bx">${fsvg(d?'check':KIND_ICON[st.kind])}</span><span>${esc(l)}</span></div>`).join('')}</div>${st.warn?`<div class="callout warn"><b class="h">Careful</b>${st.warn}</div>`:''}${st.tip?`<div class="callout"><b class="h">Tip</b>${st.tip}</div>`:''}`;
+  if(S.tab==='pin')body=`<h2>T-Cobbler rows</h2>${pinTable()}`;
+  if(S.tab==='why')body=`<h2>${esc(st.title)}</h2><div class="prose">${st.why}</div>`;
+  if(S.tab==='parts')body=`<h2>Parts for this step</h2><div class="feat">${st.kit.map(k=>`<div class="r"><span class="bx">${fsvg('chip')}</span><span>${esc(k)}</span></div>`).join('')}</div>`;
+  $('#lesson').innerHTML=`<div class="tabs">${[['task','Overview'],['pin','Pinout'],['why','Why it works'],['parts','Parts']].map(([k,t])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${t}</button>`).join('')}</div><div class="inner">${body}</div>
+  <div class="done-row"><span class="btn ${done?'done':''}" style="cursor:default">${done?'✓ Completed':'In progress'}</span>
+  <span style="display:flex;gap:8px"><button class="btn" id="prevBtn" ${i===0?'disabled':''}>‹ Back</button><button class="btn ${done&&i<STEPS.length-1?'navy pulse':''}" id="nextBtn" ${i===STEPS.length-1?'disabled':''}>Next ›</button></span></div>`;
+}
+$('#lesson').addEventListener('click',e=>{
+  const t=e.target.closest('[data-tab]');if(t){S.tab=t.dataset.tab;renderLesson();return}
+  const r=e.target.closest('[data-row]');if(r){if(!$('#board')){say('info','Board not shown','The board appears from step 2 onwards.');return}S.selHole='a'+r.dataset.row;redrawBoard();say('info',`Row ${r.dataset.row}`,holeInfo(S.selHole));$('#viewer').scrollIntoView({behavior:'smooth',block:'nearest'});return}
+  if(e.target.closest('#prevBtn')&&S.cur>0)openStep(S.cur-1);
+  if(e.target.closest('#nextBtn')&&S.cur<STEPS.length-1){const skip=!S.done.has(STEPS[S.cur].id);openStep(S.cur+1);if(skip)say('info','Skipped ahead','The parts from the step you skipped have been placed for you.')}
+});
+function renderChain(){
+  const c=$('#chain');if(!c)return;
+  const w=k=>effEnds(k).length===2,cob=effCob()&&effPlug('pi'),led=!!effLed();
+  const segs=[['GPIO17',cob],['Row 6 → row 26',w('w2')],['LED',led],['Row 27',led&&w('r1')],['Resistor → + rail',w('r1')],['Rail → row 5',w('w1')],['GND',cob&&w('w1')]];
+  c.innerHTML=segs.map(([t,on],i)=>`${i?'<span class="ar">→</span>':''}<span class="seg ${on?'on':''}">${t}</span>`).join('');
+  const ok=segs.every(s=>s[1]),n=segs.filter(s=>!s[1]).length,cs=$('#cstat');cs.textContent=ok?'Complete':`Open · ${n} gap${n>1?'s':''}`;cs.classList.toggle('ok',ok);
+}
+function renderLists(){
+  const n=S.done.size;$('#pcount').textContent=`${n}/${STEPS.length}`;$('#pbar').style.width=(n/STEPS.length*100)+'%';
+  $('#carousel').innerHTML=STEPS.map((s,i)=>`<button class="lcard ${i===S.cur?'on':''}" data-go="${i}"><span class="th">${ICON[s.icon]}</span><span class="t">${i+1}. ${esc(s.title)}</span><svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>${S.done.has(s.id)?'<i class="tick">✓</i>':''}</button>`).join('');
+  $('#stepList').innerHTML=STEPS.map((s,i)=>`<button class="prow ${i===S.cur?'cur':''} ${S.done.has(s.id)?'isdone':''}" data-go="${i}"><span class="num-b">${S.done.has(s.id)?'✓':i+1}</span><span><b>${esc(s.title)}</b><span class="d">${esc(s.sub)}</span></span></button>`).join('');
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){const fromSheet=!!b.closest('.sheet');openStep(+b.dataset.go);closeSheet();const c=document.querySelector(`.lcard[data-go="${b.dataset.go}"]`);if(c)c.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});if(fromSheet)window.scrollTo({top:0,behavior:'smooth'})}});
+/* ---------- nav, sheets, tools ---------- */
+function renderParts(){
+  $('#partList').innerHTML=`<p class="kicker" style="margin:8px 0 2px">Hardware</p>`+KIT.filter(k=>k.need).map(k=>`<div class="prow"><span class="ic">${ICON[k.icon]}</span><span><b>${esc(k.name)}</b><span class="d">${esc(k.d)}</span></span></div>`).join('')+
+  `<p class="kicker" style="margin:16px 0 2px">Software</p><div class="prow"><span class="ic">${ICON.term}</span><span><b>Python 3</b><span class="d">Check it with <code>python3 --version</code>. Install from python.org if it's missing.</span></span></div><div class="prow"><span class="ic">${ICON.code}</span><span><b>Visual Studio Code</b><span class="d">Install the Raspberry Pi build from code.visualstudio.com, then add the Python extension.</span></span></div>`;
+}
+function renderSettings(){
+  const row=(k,t,d,on)=>`<div class="setrow"><div><b>${t}</b><span>${d}</span></div><button class="tog ${on?'on':''}" data-set="${k}" aria-pressed="${on}" aria-label="${t}"></button></div>`;
+  $('#setList').innerHTML=row('dark','Dark mode','Navy background for low light.',document.documentElement.dataset.theme==='dark')+row('tilt','3D view','Turn off for a flat, top-down board.',S.tilt)+row('plabels','Part labels','Name tags with teal dots on the board.',S.plabels)+row('labels','Cobbler pin labels','GND, #17 and friends printed on the T-Cobbler.',S.labels)+
+  `<div class="setrow"><div><b>Start over</b><span>Clears every step and puts the parts back in the box.</span></div><button class="btn" id="resetAll">Reset</button></div>`;
+}
+let openId=null;
+function openSheet(id){closeSheet();if(id==='settings')renderSettings();openId=id;$('#sheetBg').classList.add('show');$('#sh-'+id).classList.add('show');document.querySelectorAll('.bnav button').forEach(b=>b.classList.toggle('on',b.dataset.nav===id))}
+function closeSheet(){openId=null;$('#sheetBg').classList.remove('show');document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('show'));document.querySelectorAll('.bnav button').forEach(b=>b.classList.remove('on'))}
+$('#sheetBg').onclick=closeSheet;document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeSheet()}));
+function setTheme(t){document.documentElement.dataset.theme=t;store.set('blink-theme',t);document.querySelector('meta[name=theme-color]').content=t==='dark'?'#1a2032':'#f5ecdf'}
+function syncTools(){for(const k of['tilt','plabels','labels'])document.querySelector(`[data-act="${k}"]`).classList.toggle('on',S[k])}
+$('#setList').addEventListener('click',e=>{
+  if(e.target.closest('#resetAll')){for(const s of STEPS)resetStep(s.id);S.done.clear();store.set('blink-done',[]);closeSheet();openStep(0);say('info','Starting over','Everything is back in the box.');return}
+  const b=e.target.closest('[data-set]');if(!b)return;const k=b.dataset.set;
+  if(k==='dark')setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+  else{S[k]=!S[k];if(k==='tilt')S.rot=S.tilt?-32:0;syncTools();redrawBoard()}
+  renderSettings();
+});
+$('#bnav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n=b.dataset.nav;
+  if(n==='home'){closeSheet();window.scrollTo({top:0,behavior:'smooth'})}
+  if(n==='steps'||n==='parts'||n==='settings'){if(openId===n)closeSheet();else openSheet(n)}
+  if(n==='run'){closeSheet();$('#try').scrollIntoView({behavior:'smooth',block:'start'});if(codeDone())startRun();else say('info','Not yet','Write led.py in step 9 first, then you can run it.')}
+});
+function resetStep(id){
+  S.done.delete(id);
+  if(id==='kit')S.kit.clear();if(id==='cobbler')S.cobbler=false;if(id==='ribbon'){S.plug={cob:false,pi:false};S.flip={cob:true,pi:true}}
+  for(const w in WIRES)if(WIRES[w].step===id)S.ends[w]=[];if(id==='led')S.led=null;if(id==='python')S.term=[];
+  if(id==='code'){S.bank=BANK0.slice();S.file=[];S.bad=-1;S.codeOK=false}if(id==='run'){stopRun();S.blinks=0;S.runLog=[]}
+}
+$('#tools').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.act,st=STEPS[S.cur];
+  if(a==='rotl')S.rot-=15;if(a==='rotr')S.rot+=15;if(a==='zin')S.zoom=Math.min(3.5,S.zoom*1.2);if(a==='zout')S.zoom=Math.max(.6,S.zoom/1.2);
+  if(a==='tilt'){S.tilt=!S.tilt;S.rot=S.tilt?-32:0;S.panX=0;S.panY=0}
+  if(a==='labels')S.labels=!S.labels;if(a==='plabels')S.plabels=!S.plabels;syncTools();
+  if(a==='hint'){S.hint=true;say('info','Hint',st.hintTxt,7000);clearTimeout(S._h);S._h=setTimeout(()=>{S.hint=false;redrawBoard()},7000)}
+  if(a==='undo'){resetStep(st.id);store.set('blink-done',[...S.done]);S.armed=null;S.selHole=null;renderAll();say('info','Step reset','Have another go from the start of this step.');return}
+  redrawBoard();
+});
+function tick(){const d=new Date();$('#clock').innerHTML=d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}).toUpperCase()+'<br>'+d.toLocaleTimeString('en-GB')}
+setInterval(tick,1000);tick();
+
+/* ---------- open / render ---------- */
+function renderAll(){renderLists();renderLesson();renderScene();renderTray();renderTry()}
+function openStep(i){
+  if(i<0||i>=STEPS.length)return;stopRun();S.cur=i;S.tab='task';S.armed=null;S.selHole=null;S.hint=false;S.bad=-1;S.panX=0;S.panY=0;store.set('blink-cur',i);
+  try{if(location.hash!=='#'+STEPS[i].id)history.replaceState(null,'','#'+STEPS[i].id)}catch(e){}
+  renderAll();clearTimeout(sayT);idleSay();
+}
+setTheme(store.get('blink-theme','light'));
+const fh=sIdx(location.hash.slice(1));if(fh>-1)S.cur=fh;
+window.addEventListener('hashchange',()=>{const h=sIdx(location.hash.slice(1));if(h>-1&&h!==S.cur)openStep(h)});
+let rz=null,lastW=window.innerWidth;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if((lastW<640)!==(window.innerWidth<640))redrawBoard();lastW=window.innerWidth},200)});
+renderParts();renderAll();idleSay();
+window.blinkScreen=(x,y)=>{const svg=$('#board');const p=svg.createSVGPoint();[p.x,p.y]=P(x,y,0);const q=p.matrixTransform(svg.getScreenCTM());return[q.x,q.y]};
+}
+</script>
+</body>
+</html>
