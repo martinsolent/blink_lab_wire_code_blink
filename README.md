@@ -1,4 +1,4 @@
-# Blink Lab — Wire · Code · Blink
+# Blink Lab
 
 **Blink Lab** is an interactive, in-browser tutorial that teaches you to build your first Raspberry Pi circuit: making an LED blink. Blinking an LED is the hardware version of "Hello World" — if the LED flashes, you know the Pi, the wiring and the code all work.
 
